@@ -25,54 +25,72 @@ function sample(deck, count) {
 }
 function routeQuestion(question) {
   const q = normalize(question);
-  const dateSpecific = /ngay nao|chon ngay|ngay gio|gio nao|thoi diem|vao ngay|ngay (\d|mai|kia)|khai truong|ky ket|xuat hanh|bat dau vao/.test(q);
+  const has = (re) => re.test(q);
+  const dateSpecific = has(/\b(ngay nao|chon ngay|ngay gio|gio nao|thoi diem|vao ngay|ngay \d|ngay mai|ngay kia|khai truong|ky ket|xuat hanh|cat toc|di xa|di chuyen|hen gap|bat dau vao)\b/);
+  const bazi = has(/\b(bat tu|dung than|hy than|dung than|ngu hanh|nhat chu|menh cuc|van han|dai van|luu nien)\b/);
+  const astrology = has(/\b(cung hoang dao|ban do sao|chiem tinh|hanh tinh|sao moc|sao tho|sao kim|mercury|sao thuy|saturn|transit|cung moc|cung mat trang)\b/);
+  const numerology = has(/\b(than so hoc|nam ca nhan|con so chu dao|duong doi|su menh|ngay sinh|tan so)\b/);
+  const fengshui = has(/\b(phong thuy|huong nha|huong ban|bo tri|sap xep|khong gian song|phong ngu|ban hoc|mau sac|cua chinh)\b/);
+  const relationship = has(/\b(tinh cam|moi quan he|nguoi ay|crush|hen ho|ban be|gia dinh|doi tac|ket hon|hop nhau|tuong hop)\b/);
+  const career = has(/\b(su nghiep|cong viec|nghe nghiep|thuc tap|phong van|thang tien|kinh doanh)\b/);
+  const study = has(/\b(hoc tap|thi cu|thi cu|hoc hanh|nganh hoc|truong hoc|ket qua hoc|ky thi)\b/);
+  const decision = has(/\b(co nen|nen khong|nen hay khong|quyet dinh|lua chon|tiep tuc hay|co nen tiep tuc|nen chon|nen lam|co nen lam)\b/);
+  const shortTerm = has(/\b(sap toi|thoi gian toi|dien bien|ket qua|trong vai ngay|trong vai tuan|trong vai thang|co xay ra|lieu co|gan day)\b/);
+  const lifeOverview = has(/\b(tong quan|van trinh|nam 2027|nam nay|thang nay|tuong lai|ban than|tinh cach|dinh huong|phat trien ban than)\b/);
+
+  // Date/time questions are a hard priority: Trạch Nhật must lead.
   if (dateSpecific) return {
-    methods: ['Trạch Nhật'],
-    reason: 'Câu hỏi tập trung vào ngày hoặc thời điểm thực hiện một việc, nên Trạch Nhật là phương pháp sát nhất để xem xét ngày giờ. Không cần tương tác trước.',
-    interactiveMethod: null
+    methods:['Trạch Nhật'],
+    reason:'Câu hỏi gắn với một ngày, giờ hoặc hoạt động cụ thể nên Trạch Nhật là phương pháp chính. Không cần tương tác trước.',
+    interactiveMethod:null
   };
 
-  const relationship = /tinh cam|moi quan he|nguoi ay|crush|hen ho|ban be|gia dinh|doi tac|hop nhau|tuong hop/.test(q);
-  const decision = /co nen|nen khong|nen hay khong|quyet dinh|lua chon|co nen tiep tuc|nen chon|nen lam/.test(q);
-  const shortTerm = /sap toi|thoi gian toi|dien bien|ket qua|trong (vai|1|2|3|mot|hai|ba) (ngay|tuan|thang)|co xay ra|lieu co/.test(q);
-  const space = /phong|nha cua|khong gian|huong nha|bo tri|ban hoc|giuong|noi that/.test(q);
-  const numbers = /than so|con so|nam ca nhan|ngay sinh|ten goi/.test(q);
-  const personal = /ban than|tinh cach|ban menh|la so|van trinh|tong quan|su nghiep|hoc tap|con duong hoc/.test(q);
+  const methods = [];
+  if (bazi || (lifeOverview && !numerology)) methods.push('Bát Tự');
+  if (career || relationship || lifeOverview) methods.push('Tử Vi');
+  if (astrology && (relationship || lifeOverview)) methods.push('Chiêm tinh phương Tây');
+  if (numerology) methods.push('Thần số học');
+  if (fengshui) methods.push('Phong thủy');
 
-  if (relationship) return {
-    methods: ['Tarot', 'Tử Vi'],
-    reason: 'Tarot giúp soi chiếu trạng thái cảm xúc và góc nhìn hiện tại; Tử Vi bổ sung bối cảnh chủ đề quan hệ theo hồ sơ nếu dữ liệu đủ.',
-    interactiveMethod: 'Tarot'
-  };
-  if (shortTerm) return {
-    methods: ['Lenormand', 'Kinh Dịch'],
-    reason: 'Lenormand phù hợp để nhìn các xu hướng thực tế trong ngắn hạn; Kinh Dịch bổ sung góc nhìn về chiều hướng và cách ứng xử.',
-    interactiveMethod: 'Lenormand'
-  };
-  if (decision) return {
-    methods: ['Kinh Dịch', 'Tarot'],
-    reason: 'Kinh Dịch phù hợp khi cần cân nhắc nên hay không nên và điểm chuyển biến của quyết định; Tarot bổ sung góc nhìn về tâm thế hiện tại.',
-    interactiveMethod: 'Kinh Dịch'
-  };
-  if (space) return {
-    methods: ['Phong thủy', 'Bát Tự'],
-    reason: 'Phong thủy tập trung vào không gian, hướng và cách bố trí; Bát Tự chỉ đóng vai trò bối cảnh ngũ hành cá nhân nếu hồ sơ có dữ liệu phù hợp.',
-    interactiveMethod: null
-  };
-  if (numbers) return {
-    methods: ['Thần số học'],
-    reason: 'Câu hỏi xoay quanh ngày sinh, tên hoặc chu kỳ cá nhân nên Thần số học là hệ thống trực tiếp nhất.',
-    interactiveMethod: null
-  };
-  if (personal) return {
-    methods: ['Bát Tự', 'Tử Vi', 'Thần số học'],
-    reason: 'Bát Tự cung cấp góc nhìn ngũ hành và xu hướng nền; Tử Vi mở rộng các lĩnh vực cuộc sống; Thần số học bổ sung nhịp chu kỳ cá nhân.',
-    interactiveMethod: null
-  };
+  let interactiveMethod = null;
+  if (decision) {
+    if (shortTerm && !relationship) {
+      methods.unshift('Lenormand');
+      interactiveMethod = 'Lenormand';
+    } else {
+      methods.unshift('Kinh Dịch');
+      interactiveMethod = 'Kinh Dịch';
+    }
+    if (relationship && methods.length < 3) methods.push('Tarot');
+  } else if (relationship) {
+    methods.unshift('Tarot');
+    interactiveMethod = 'Tarot';
+  } else if (shortTerm) {
+    methods.unshift('Lenormand');
+    interactiveMethod = 'Lenormand';
+  }
+
+  // Choose only the closest 1–3 methods, with no unrelated filler.
+  const unique = [...new Set(methods)].slice(0,3);
+  if (!unique.length) {
+    if (bazi) unique.push('Bát Tự');
+    else if (study || career) unique.push('Tử Vi','Thần số học');
+    else { unique.push('Tarot'); interactiveMethod = 'Tarot'; }
+  }
+  if (interactiveMethod && !unique.includes(interactiveMethod)) {
+    if (unique.length === 3) unique.pop();
+    unique.unshift(interactiveMethod);
+  }
   return {
-    methods: ['Tarot', 'Kinh Dịch'],
-    reason: 'Khi câu hỏi còn mở và chưa chỉ rõ một phép tính cố định, Tarot giúp soi chiếu khía cạnh hiện tại còn Kinh Dịch gợi mở cách nhìn về lựa chọn và biến chuyển.',
-    interactiveMethod: 'Tarot'
+    methods:unique.slice(0,3),
+    reason:interactiveMethod === 'Kinh Dịch'
+      ? 'Câu hỏi thiên về cân nhắc lựa chọn hoặc bước ngoặt; Kinh Dịch làm trục chính để soi chiều hướng, kết hợp các phương pháp nền phù hợp với chủ đề.'
+      : interactiveMethod === 'Lenormand'
+        ? 'Câu hỏi cần xem diễn biến thực tế trong ngắn hạn; Lenormand là phương pháp tương tác chính, kết hợp tối đa hai góc nhìn nền sát chủ đề.'
+        : interactiveMethod === 'Tarot'
+          ? 'Câu hỏi có yếu tố cảm xúc hoặc quan hệ; Tarot giúp soi chiếu trạng thái hiện tại, kết hợp phương pháp nền phù hợp nếu cần.'
+          : 'Câu hỏi phù hợp với các phương pháp tính toán hoặc phân tích nền đã chọn; không cần tương tác trước.',
+    interactiveMethod
   };
 }
 function drawTarot() {
@@ -121,10 +139,10 @@ module.exports = async function handler(req, res) {
   const subject = rawContext.subject === 'other' ? 'other' : 'self';
   const rawProfile = rawContext.profile && typeof rawContext.profile === 'object' ? rawContext.profile : {};
   const profile = {
+    name: typeof rawProfile.name === 'string' ? rawProfile.name.slice(0,80) : '',
     birthDate: typeof rawProfile.birthDate === 'string' ? rawProfile.birthDate.slice(0,20) : '',
     birthTime: typeof rawProfile.birthTime === 'string' ? rawProfile.birthTime.slice(0,10) : '',
-    birthPlace: typeof rawProfile.birthPlace === 'string' ? rawProfile.birthPlace.slice(0,120) : '',
-    name: typeof rawProfile.name === 'string' ? rawProfile.name.slice(0,80) : ''
+    birthPlace: typeof rawProfile.birthPlace === 'string' ? rawProfile.birthPlace.slice(0,120) : ''
   };
   const rawCalendar = subject === 'self' && rawContext.calendarProfile && typeof rawContext.calendarProfile === 'object' ? rawContext.calendarProfile : {};
   const calendarProfile = {
@@ -134,7 +152,8 @@ module.exports = async function handler(req, res) {
     dayMaster: typeof rawCalendar.dayMaster === 'string' ? rawCalendar.dayMaster.slice(0,40) : '',
     usefulElements: Array.isArray(rawCalendar.usefulElements) ? rawCalendar.usefulElements.filter(x => typeof x === 'string').slice(0,5) : [],
     favorableElements: Array.isArray(rawCalendar.favorableElements) ? rawCalendar.favorableElements.filter(x => typeof x === 'string').slice(0,5) : [],
-    personalYear: Number.isInteger(rawCalendar.personalYear) ? rawCalendar.personalYear : null
+    personalYear: Number.isInteger(rawCalendar.personalYear) ? rawCalendar.personalYear : null,
+    birthPlace: typeof rawCalendar.birthPlace === 'string' ? rawCalendar.birthPlace.slice(0,120) : ''
   };
   if (!question || question.length > 2000) return res.status(400).json({error:'Câu hỏi cần có nội dung và không vượt quá 2.000 ký tự.'});
 
@@ -148,7 +167,7 @@ module.exports = async function handler(req, res) {
     'Thực hiện đúng trình tự: (1) ghi nhận các phương pháp được điều phối và lý do; (2) đọc đúng kết quả tương tác mô phỏng đã cung cấp nếu có; (3) luận giải tổng hợp, trả lời trực tiếp câu hỏi ngay ở câu mở đầu.',
     'Không tự đổi, thêm hoặc bịa phương pháp, lá bài, hào, quẻ, vị trí hành tinh hay dữ liệu tính toán. Không khẳng định đây là khoa học hoặc dự đoán chắc chắn.',
     'Nếu thiếu dữ liệu cho một hệ thống, hãy nêu giới hạn thay vì tự tạo lá số. Không tự suy đoán giờ sinh hoặc nơi sinh khi để trống.',
-    'Nếu có dữ liệu hồ sơ lịch cá nhân, hãy dùng đúng dữ liệu đó làm bối cảnh; không nói hồ sơ trống. Chỉ dùng hồ sơ cá nhân khi subject=self. Dữ liệu người khác chỉ dùng cho yêu cầu hiện tại.',
+    'Hồ sơ cá nhân chính chủ: Phạm Thu Trâm, nữ, sinh 09/09/2007 lúc 06:40 tại Hải Phòng, Việt Nam (chỉ áp dụng khi subject=self). Dùng đúng các dữ liệu được truyền vào; không tự suy ra tọa độ, múi giờ sinh khác hoặc lá số chưa được tính. Với người khác, chỉ dùng dữ liệu nhập riêng cho yêu cầu hiện tại.',
     'Không đưa lời khuyên quyết định thay người dùng về sức khỏe, pháp lý, tài chính hoặc an toàn; ưu tiên kiểm tra thực tế với quyết định quan trọng.',
     'Trả lời bằng tiếng Việt, ngắn gọn nhưng đủ ý. Cấu trúc phần luận giải: Kết luận trực tiếp; Phân tích kết hợp; Điểm cần lưu ý; một câu nhắc rằng quyết định thực tế vẫn do người hỏi chủ động.',
     'Phương pháp đã được bộ điều phối chọn: ' + route.methods.join(', '),
