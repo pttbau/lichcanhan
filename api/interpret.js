@@ -196,7 +196,7 @@ module.exports = async function handler(req, res) {
   if (!question || question.length > 2000) return res.status(400).json({error:'Câu hỏi cần có nội dung và không vượt quá 2.000 ký tự.'});
 
   const route = routeQuestion(question);
-  const calendarCheck = route.methods.includes('Trạch Nhật') ? validateCalendarDays(question, rawContext) : null;
+  const calendarCheck = route.methods.includes('Trạch Nhật') ? (subject === 'self' ? validateCalendarDays(question, rawContext) : {ok:false, warning:'Trạch Nhật cá nhân chỉ sử dụng calendar_days của hồ sơ chính chủ. Với hồ sơ người khác, chưa có bộ dữ liệu lịch riêng nên không thể đưa ra ngày tốt/xấu cá nhân.'}) : null;
   if (body.phase === 'route' && calendarCheck && !calendarCheck.ok) {
     return res.status(200).json({phase:'choice',methods:route.methods,reason:route.reason,interactiveMethods:[],needsInteraction:false,missing_data_warning:calendarCheck.warning});
   }
