@@ -225,6 +225,33 @@
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
     }
+
+    /* Private analysis interaction UI */
+    .analysis-choice { background:linear-gradient(145deg,rgba(255,247,251,.96),rgba(255,250,241,.94)); border:1px solid rgba(236,194,211,.8); border-radius:18px; box-shadow:0 8px 24px rgba(190,120,150,.10); }
+    .analysis-action { border:1px solid rgba(229,174,198,.85); border-radius:14px; padding:12px 14px; font-weight:700; transition:.18s ease; background:rgba(255,255,255,.78); color:#75485f; }
+    .analysis-action:hover { transform:translateY(-1px); box-shadow:0 7px 16px rgba(210,130,165,.16); }
+    .analysis-action.primary { background:linear-gradient(135deg,#f472b6,#fb7185); color:white; border-color:transparent; }
+    .coin { width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:900;border:3px solid #d7a85f;background:radial-gradient(circle at 32% 28%,#fff5c9,#e9bd70 70%,#c58d42);color:#7b5124;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),0 4px 9px rgba(120,80,40,.16); }
+    .coin.tail { background:radial-gradient(circle at 32% 28%,#f7f1ff,#cbb7e9 70%,#9c80c4);border-color:#a78bc8;color:#604b82; }
+    .coin-row { display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px; }
+    .hex-line { display:flex;align-items:center;gap:8px;min-height:22px; }
+    .hex-stroke { display:flex;gap:8px;width:118px;justify-content:center; }
+    .hex-stroke span { display:block;height:8px;flex:1;border-radius:5px;background:#79566d; }
+    .hex-stroke.yin span:first-child,.hex-stroke.yin span:last-child { background:#d8a9bf; }
+    .hex-line.moving .hex-stroke span { background:#e05d94;box-shadow:0 0 0 2px rgba(224,93,148,.15); }
+    .hex-line.moving::after { content:'●';color:#e05d94;font-size:10px; }
+    .tarot-back { min-height:146px;border-radius:13px;border:2px solid #dba9c2;background:linear-gradient(145deg,#fff3f7,#f5e8f3);box-shadow:0 5px 13px rgba(140,85,115,.14);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden; }
+    .tarot-back:before { content:'✧';position:absolute;inset:7px;border:1px solid rgba(202,151,180,.7);border-radius:8px;display:grid;place-items:center;font-size:34px;color:#c17d9e; }
+    .tarot-card { width:116px;min-height:190px;border:2px solid #d8b4a0;border-radius:12px;padding:7px;background:linear-gradient(160deg,#fffdf7,#f9e9e9);box-shadow:0 6px 14px rgba(110,75,75,.13);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center; }
+    .tarot-art { width:100%;height:106px;border-radius:7px;background:radial-gradient(circle,#fff7dd,#f6dce8);display:grid;place-items:center;color:#a66b91;font-size:34px;border:1px solid #ecd2d9; }
+    .tarot-art svg { width:76px;height:82px; }
+    .tarot-reversed .tarot-art { transform:rotate(180deg); }
+    .tarot-card small { color:#896b78;font-size:9px;letter-spacing:.08em; }
+    .tarot-card strong { color:#593e50;font-size:11px;line-height:1.25; }
+    .soft-spinner { width:22px;height:22px;border:3px solid #f7cddd;border-top-color:#e05d94;border-radius:50%;animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media(prefers-reduced-motion:reduce){.soft-spinner{animation:none}}
+
   </style>
 </head>
 <body class="antialiased m-0 p-0">
@@ -486,6 +513,7 @@
             <p id="analysisSuggestion" class="text-xs ink-muted mt-1">Gợi ý phương pháp sẽ xuất hiện khi bạn nhập câu hỏi.</p></div>
           <div class="flex flex-wrap items-center gap-2"><button id="analysisSubmit" type="submit" class="qa-btn-primary rounded-xl px-4 py-2 text-sm font-bold">Phân tích bằng Gemini</button><span id="analysisStatus" class="text-xs ink-muted" role="status"></span></div>
         </form>
+        <div id="analysisFlow" class="hidden space-y-3" aria-live="polite"></div>
       </div>
       <div id="analysisLatest" class="glass-card p-4 sm:p-5 hidden space-y-2"></div>
       <div class="glass-card p-4 sm:p-5 space-y-3">
@@ -1820,114 +1848,128 @@
 
   <script>
     (function initAnalysisModule() {
-      const KEY = 'ptt_2027_analysis_history_v1';
-      const PROFILE_KEY = 'ptt_2027_personal_profile_v1';
-      const $ = (id) => document.getElementById(id);
-      const questionEl = $('analysisQuestion'), suggestionEl = $('analysisSuggestion');
-      const form = $('analysisForm'), statusEl = $('analysisStatus');
-      const historyEl = $('analysisHistory'), latestEl = $('analysisLatest');
-      if (!form) return;
-      const profileFields = ['profileName','profileBirthDate','profileBirthTime','profileBirthPlace'];
-      const CALENDAR_PROFILE = {
-        name: 'Phạm Thu Trâm', birthDate: '2007-09-09', birthTime: '06:40', birthPlace: 'Hải Phòng, Việt Nam', gender: 'Nữ', birthYear: 2007, birthTime: '06:40', birthPlace: 'Hải Phòng, Việt Nam',
-        zodiacYear: 'Đinh Hợi', dayMaster: 'Bính Hỏa', usefulElements: ['Mộc'],
-        favorableElements: ['Hỏa'], personalYear: 11
+      const KEY='ptt_2027_analysis_history_v1', PROFILE_KEY='ptt_2027_personal_profile_v1';
+      const $=id=>document.getElementById(id);
+      const questionEl=$('analysisQuestion'), suggestionEl=$('analysisSuggestion'), form=$('analysisForm');
+      const statusEl=$('analysisStatus'), historyEl=$('analysisHistory'), latestEl=$('analysisLatest'), flowEl=$('analysisFlow');
+      if(!form) return;
+      const profileFields=['profileName','profileBirthDate','profileBirthTime','profileBirthPlace'];
+      const CALENDAR_PROFILE={name:'Phạm Thu Trâm',birthDate:'2007-09-09',birthTime:'06:40',birthPlace:'Hải Phòng, Việt Nam',gender:'Nữ',birthYear:2007,zodiacYear:'Đinh Hợi',dayMaster:'Bính Hỏa',usefulElements:['Mộc'],favorableElements:['Hỏa'],personalYear:11};
+      const state={phase:'idle',question:'',context:null,methods:[],pendingMethods:[],interactionResults:[],mode:null,currentIndex:0,ichingLines:[],coinDraft:[null,null,null],tarotPicked:[],busy:false};
+      const majorVi=['Kẻ Khờ','Nhà Ảo Thuật','Nữ Tư Tế','Hoàng Hậu','Hoàng Đế','Giáo Hoàng','Những Người Yêu','Cỗ Xe','Sức Mạnh','Ẩn Sĩ','Bánh Xe Số Phận','Công Lý','Người Treo Ngược','Cái Chết','Tiết Chế','Ác Quỷ','Tòa Tháp','Ngôi Sao','Mặt Trăng','Mặt Trời','Phán Xét','Thế Giới'];
+      const majorNames=['The Fool','The Magician','The High Priestess','The Empress','The Emperor','The Hierophant','The Lovers','The Chariot','Strength','The Hermit','Wheel of Fortune','Justice','The Hanged Man','Death','Temperance','The Devil','The Tower','The Star','The Moon','The Sun','Judgement','The World'];
+      const suits=['Wands','Cups','Swords','Pentacles'], suitVi={Wands:'Gậy',Cups:'Cốc',Swords:'Kiếm',Pentacles:'Tiền'};
+      const rank=['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+      const rankVi=['Át','Hai','Ba','Bốn','Năm','Sáu','Bảy','Tám','Chín','Mười','Tiểu Đồng','Hiệp Sĩ','Hoàng Hậu','Hoàng Đế'];
+      const symbols={Wands:'✦',Cups:'♡',Swords:'⚔',Pentacles:'✧'};
+      const tarotDeck=[...majorNames.map((name,i)=>({name,vi:majorVi[i],symbol:['☼','✦','☾','♕','♔','✥','♡','✧','♌','☽','☸','⚖','♙','♧','⚗','♆','⚡','☆','☾','☀','✺','∞'][i],index:i+0})),...suits.flatMap(s=>rank.map((r,i)=>({name:r+' of '+s,vi:rankVi[i]+' '+suitVi[s],symbol:symbols[s],index:i+1,suit:s})))];
+      const lenormand=['Rider','Clover','Ship','House','Tree','Clouds','Snake','Coffin','Bouquet','Scythe','Whip','Birds','Child','Fox','Bear','Stars','Stork','Dog','Tower','Garden','Mountain','Crossroads','Mice','Heart','Ring','Book','Letter','Man','Woman','Lily','Sun','Moon','Key','Fish','Anchor','Cross'];
+      const lenormandVi=['Kỵ Sĩ','Cỏ Ba Lá','Con Tàu','Ngôi Nhà','Cây','Mây','Con Rắn','Quan Tài','Bó Hoa','Lưỡi Hái','Roi','Chim','Đứa Trẻ','Cáo','Gấu','Những Vì Sao','Cò','Chó','Tòa Tháp','Khu Vườn','Ngọn Núi','Ngã Rẽ','Chuột','Trái Tim','Chiếc Nhẫn','Cuốn Sách','Lá Thư','Người Đàn Ông','Người Phụ Nữ','Hoa Huệ','Mặt Trời','Mặt Trăng','Chìa Khóa','Cá','Mỏ Neo','Thập Giá'];
+      const hexNames={
+        '111111':'Càn vi Thiên','000000':'Khôn vi Địa','010001':'Thủy Lôi Truân','100010':'Sơn Thủy Mông','010111':'Thủy Thiên Nhu','111010':'Thiên Thủy Tụng','000010':'Địa Thủy Sư','010000':'Thủy Địa Tỷ',
+        '110111':'Phong Thiên Tiểu Súc','111011':'Thiên Trạch Lý','000111':'Địa Thiên Thái','111000':'Thiên Địa Bĩ','111101':'Thiên Hỏa Đồng Nhân','101111':'Hỏa Thiên Đại Hữu','000100':'Địa Sơn Khiêm','001000':'Lôi Địa Dự',
+        '011001':'Trạch Lôi Tùy','100110':'Sơn Phong Cổ','000011':'Địa Trạch Lâm','110000':'Phong Địa Quan','101001':'Hỏa Lôi Phệ Hạp','100101':'Sơn Hỏa Bí','100000':'Sơn Địa Bác','000001':'Địa Lôi Phục',
+        '111001':'Thiên Lôi Vô Vọng','100111':'Sơn Thiên Đại Súc','100001':'Sơn Lôi Di','011110':'Trạch Phong Đại Quá','010010':'Khảm vi Thủy','101101':'Ly vi Hỏa','011100':'Trạch Sơn Hàm','001110':'Lôi Phong Hằng',
+        '111100':'Thiên Sơn Độn','001111':'Lôi Thiên Đại Tráng','101000':'Hỏa Địa Tấn','000101':'Địa Hỏa Minh Di','110101':'Phong Hỏa Gia Nhân','101011':'Hỏa Trạch Khuê','010100':'Thủy Sơn Kiển','001010':'Lôi Thủy Giải',
+        '100011':'Sơn Trạch Tổn','110001':'Phong Lôi Ích','011111':'Trạch Thiên Quải','111110':'Thiên Phong Cấu','011000':'Trạch Địa Tụy','000110':'Địa Phong Thăng','011010':'Trạch Thủy Khốn','010110':'Thủy Phong Tỉnh',
+        '011101':'Trạch Hỏa Cách','101110':'Hỏa Phong Đỉnh','001001':'Chấn vi Lôi','100100':'Cấn vi Sơn','110100':'Phong Sơn Tiệm','001011':'Lôi Trạch Quy Muội','001101':'Lôi Hỏa Phong','101100':'Hỏa Sơn Lữ',
+        '110110':'Tốn vi Phong','011011':'Đoài vi Trạch','110010':'Phong Thủy Hoán','010011':'Thủy Trạch Tiết','110011':'Phong Trạch Trung Phu','001100':'Lôi Sơn Tiểu Quá','010101':'Thủy Hỏa Ký Tế','101010':'Hỏa Thủy Vị Tế'
       };
-      function readProfile() { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') || {}; } catch { return {}; } }
-      function saveProfile() {
-        const p = {};
-        profileFields.forEach(id => p[id.replace('profile','').replace(/^./, c => c.toLowerCase())] = $(id).value.trim());
-        localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      const trigram={'111':'Càn','110':'Đoài','101':'Ly','100':'Chấn','011':'Tốn','010':'Khảm','001':'Cấn','000':'Khôn'};
+      function readProfile(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}')||{}}catch{return{}}}
+      function saveProfile(){const p={};profileFields.forEach(id=>p[id.replace('profile','').replace(/^./,c=>c.toLowerCase())]=$(id).value.trim());localStorage.setItem(PROFILE_KEY,JSON.stringify(p))}
+      const saved=readProfile(), initial={...CALENDAR_PROFILE};Object.keys(saved).forEach(k=>{if(typeof saved[k]==='string'&&saved[k].trim())initial[k]=saved[k]});
+      profileFields.forEach(id=>{const k=id.replace('profile','').replace(/^./,c=>c.toLowerCase());if(initial[k])$(id).value=initial[k]});
+      localStorage.setItem(PROFILE_KEY,JSON.stringify({name:initial.name||'',birthDate:initial.birthDate||'',birthTime:initial.birthTime||'06:40',birthPlace:initial.birthPlace||'Hải Phòng, Việt Nam'}));
+      profileFields.forEach(id=>$(id).addEventListener('change',saveProfile));
+      document.querySelectorAll('input[name="analysisSubject"]').forEach(r=>r.addEventListener('change',()=>{const other=document.querySelector('input[name="analysisSubject"]:checked').value==='other';$('selfProfileFields').classList.toggle('hidden',other);$('otherProfileFields').classList.toggle('hidden',!other)}));
+      function read(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch{return[]}}
+      function write(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch{statusEl.textContent='Không đủ bộ nhớ để lưu lịch sử.'}}
+      function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}
+      function shufflePick(arr,n){const c=arr.slice();for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c.slice(0,n)}
+      function makeIChing(lines,mode){
+        const bits=lines.map(x=>x.total===7||x.total===9?'1':'0').join('');
+        const changed=lines.map(x=>(x.total===6||x.total===9)?(x.total===9?'0':'1'):(x.total===7?'1':'0')).join('');
+        const upper=bits.slice(3),lower=bits.slice(0,3),cu=changed.slice(3),cl=changed.slice(0,3);
+        const name=hexNames[bits]||('Quẻ '+(trigram[upper]||'')+' trên '+(trigram[lower]||''));
+        const changedName=hexNames[changed]||('Quẻ '+(trigram[cu]||'')+' trên '+(trigram[cl]||''));
+        const tossNames=v=>v===1?'Ngửa':'Sấp';
+        const result=lines.map((x,i)=>'Hào '+(i+1)+': '+x.tosses.map(tossNames).join(' – ')+'; tổng '+x.total+' ('+x.label+')').join('\n')+'\nQuẻ chủ: '+name+'\nQuẻ biến: '+changedName;
+        return {method:'Kinh Dịch',mode,lines,hexagram:{bits,name,upper:trigram[upper],lower:trigram[lower]},changedHexagram:{bits:changed,name:changedName,upper:trigram[cu],lower:trigram[cl]},result};
       }
-      const savedProfile = readProfile();
-      const initialProfile = { ...CALENDAR_PROFILE };
-      Object.keys(savedProfile).forEach(key => {
-        if (typeof savedProfile[key] === 'string' && savedProfile[key].trim()) initialProfile[key] = savedProfile[key];
-      });
-      profileFields.forEach(id => {
-        const key = id.replace('profile','').replace(/^./, c => c.toLowerCase());
-        if (initialProfile[key]) $(id).value = initialProfile[key];
-      });
-      localStorage.setItem(PROFILE_KEY, JSON.stringify({
-        name: initialProfile.name || '', birthDate: initialProfile.birthDate || '',
-        birthTime: initialProfile.birthTime || '06:40', birthPlace: initialProfile.birthPlace || 'Hải Phòng, Việt Nam'
-      }));
-      profileFields.forEach(id => $(id).addEventListener('change', saveProfile));
-      document.querySelectorAll('input[name="analysisSubject"]').forEach(r => r.addEventListener('change', () => {
-        const other = document.querySelector('input[name="analysisSubject"]:checked').value === 'other';
-        $('selfProfileFields').classList.toggle('hidden', other);
-        $('otherProfileFields').classList.toggle('hidden', !other);
-      }));
-      function read() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
-      function write(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { statusEl.textContent = 'Không đủ bộ nhớ để lưu lịch sử.'; } }
-      function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;'); }
-      function renderItem(item) {
+      function randomIChing(mode){const lines=Array.from({length:6},()=>{const tosses=Array.from({length:3},()=>Math.random()<.5?0:1);const total=tosses.reduce((s,v)=>s+(v?3:2),0);return{tosses,total,label:({6:'Lão âm · hào động',7:'Thiếu dương',8:'Thiếu âm',9:'Lão dương · hào động'})[total]}});return makeIChing(lines,mode)}
+      function randomTarot(mode){const cards=shufflePick(tarotDeck,3).map((c,i)=>({...c,position:['Bối cảnh hiện tại','Điều cần chú ý','Gợi ý hướng đi'][i],orientation:Math.random()<.25?'Reversed':'Upright'}));return{method:'Tarot',mode,cards,result:cards.map((c,i)=>'Vị trí '+(i+1)+' · '+c.position+': '+c.name+' ('+c.vi+') · '+c.orientation).join('\n')}}
+      function randomLenormand(mode){const ids=shufflePick(lenormand.map((x,i)=>i),3);const cards=ids.map((i,n)=>({name:lenormand[i],vi:lenormandVi[i],number:i+1,position:['Tình hình hiện tại','Diễn biến gần','Xu hướng'][n]}));return{method:'Lenormand',mode,cards,result:cards.map((c,i)=>(i+1)+'. '+c.position+': '+c.name+' ('+c.vi+')').join('\n')}}
+      function tarotVisual(cards){return '<div class="flex flex-wrap justify-center gap-2">'+cards.map((c,i)=>'<div class="tarot-card '+(c.orientation==='Reversed'?'tarot-reversed':'')+'"><small>'+esc(String(c.index+1).padStart(2,'0'))+' · '+esc(c.orientation==='Reversed'?'REVERSED':'UPRIGHT')+'</small><div class="tarot-art"><svg viewBox="0 0 80 90" aria-hidden="true"><circle cx="40" cy="45" r="28" fill="none" stroke="#c58aa8" stroke-width="1.5"/><path d="M40 12 L46 36 L68 45 L46 54 L40 78 L34 54 L12 45 L34 36 Z" fill="#e9b9cd" stroke="#ad7595" stroke-width="1.2"/><circle cx="40" cy="45" r="7" fill="#fff7df" stroke="#ad7595"/></svg></div><strong>'+esc(c.name)+'<br>'+esc(c.vi)+'</strong><small>'+esc(c.position||'')+'</small></div>').join('')+'</div>'}
+      function interactionVisual(item){
+        if(item.method==='Tarot')return tarotVisual(item.cards||[]);
+        if(item.method==='Kinh Dịch'){
+          const draw=(hex,lines,label)=>'<div class="glass-sub p-3"><div class="font-bold text-sm ink-main mb-2">'+label+' · '+esc(hex.name)+'</div>'+lines.slice().reverse().map((l,i)=>{const moving=l.total===6||l.total===9;const yang=l.total===7||l.total===9;return '<div class="hex-line '+(moving?'moving':'')+'"><span class="text-xs ink-muted w-12">Hào '+(6-i)+'</span><div class="hex-stroke '+(yang?'yang':'yin')+'">'+(yang?'<span></span>':'<span></span><span></span>')+'</div><span class="text-xs '+(moving?'text-pink-600':'ink-muted')+'">'+(moving?esc(l.label):'')+'</span></div>'}).join('')+'</div>';
+          return '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+draw(item.hexagram,item.lines,'QUẺ CHỦ')+draw(item.changedHexagram,item.lines.map(l=>({total:(l.total===6?7:l.total===9?8:l.total),label:l.label})),'QUẺ BIẾN')+'</div><p class="text-xs ink-muted">Hào được tô hồng là hào động. Sáu hào được xếp từ dưới lên khi gieo và hiển thị từ trên xuống.</p>';
+        }
+        if(item.method==='Lenormand')return '<div class="flex flex-wrap gap-2">'+(item.cards||[]).map(c=>'<div class="glass-sub p-3 text-center min-w-[90px]"><div class="text-2xl">✧</div><div class="text-xs ink-muted">#'+c.number+'</div><b class="text-sm">'+esc(c.name)+'</b><div class="text-xs ink-muted">'+esc(c.vi)+'</div></div>').join('')+'</div>';
+        return '<p class="text-sm whitespace-pre-wrap">'+esc(item.result||'')+'</p>';
+      }
+      function renderItem(item){
         latestEl.classList.remove('hidden');
-        const interaction = item.interaction;
-        latestEl.innerHTML =
-          '<div class="flex justify-between gap-2"><h3 class="font-bold ink-main">✨ Kết quả phân tích</h3><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span></div>' +
-          '<p class="text-sm font-semibold ink-main">'+esc(item.question)+'</p>' +
-          '<div class="glass-sub p-3 space-y-1"><div class="text-xs font-bold ink-main">BƯỚC 1 · PHƯƠNG PHÁP ĐƯỢC CHỌN</div><p class="text-sm ink-main">'+esc((item.methods||[]).join(' • '))+'</p><p class="text-xs ink-muted">'+esc(item.reason||'')+'</p></div>' +
-          (interaction ? '<div class="glass-sub p-3 space-y-1"><div class="text-xs font-bold ink-main">BƯỚC 2 · '+esc(interaction.method)+(interaction.method==='Kinh Dịch'?' · 3 đồng xu × 6 lượt':' · rút 3 lá')+'</div><p class="text-sm ink-main whitespace-pre-wrap">'+esc(interaction.result||'')+'</p><p class="text-xs ink-muted">Có thể yêu cầu thực hiện lượt rút/gieo mới ở lần phân tích tiếp theo.</p></div>' : '<div class="glass-sub p-3 text-xs ink-muted">BƯỚC 2 · Không cần tương tác trước.</div>') +
-          '<div class="text-xs font-bold ink-main">BƯỚC 3 · LUẬN GIẢI TỔNG HỢP</div>' +
-          '<div class="text-sm leading-relaxed whitespace-pre-wrap ink-main">'+esc(item.answer)+'</div>' +
-          '<p class="text-xs ink-muted">Các hệ thống huyền học chỉ là góc nhìn tham khảo; quyết định thực tế vẫn do bạn chủ động.</p>';
+        const results=item.interactionResults|| (item.interaction?[item.interaction]:[]);
+        latestEl.innerHTML='<div class="flex justify-between gap-2"><h3 class="font-bold ink-main">✨ Kết quả phân tích</h3><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span></div><p class="text-sm font-semibold ink-main">'+esc(item.question)+'</p><div class="glass-sub p-3 space-y-1"><div class="text-xs font-bold ink-main">BƯỚC 1 · PHƯƠNG PHÁP ĐƯỢC CHỌN</div><p class="text-sm ink-main">'+esc((item.methods||[]).join(' • '))+'</p><p class="text-xs ink-muted">'+esc(item.reason||'')+'</p></div>'+(results.length?results.map(x=>'<div class="glass-sub p-3 space-y-2"><div class="font-bold text-xs ink-main">BƯỚC 2 · '+esc(x.method)+' · '+(x.mode==='manual'?'Bạn tự thao tác':'Web mô phỏng')+'</div>'+interactionVisual(x)+'<p class="text-xs whitespace-pre-wrap ink-muted">'+esc(x.result||'')+'</p></div>').join(''):'<div class="glass-sub p-3 text-xs ink-muted">BƯỚC 2 · Không cần tương tác trước.</div>')+'<div class="text-xs font-bold ink-main">BƯỚC 3 · LUẬN GIẢI TỔNG HỢP</div><div class="text-sm leading-relaxed whitespace-pre-wrap ink-main">'+esc(item.answer)+'</div><p class="text-xs ink-muted">Các hệ thống biểu tượng/truyền thống chỉ mang tính tham khảo; quyết định thực tế vẫn do bạn chủ động.</p>';
       }
-      function render() {
-        const a = read();
-        if (!a.length) { historyEl.innerHTML = '<p class="text-xs ink-muted">Chưa có phân tích nào được lưu.</p>'; return; }
-        historyEl.innerHTML = a.slice().reverse().map((item,i) => {
-          const n = a.length-1-i;
-          return '<article class="glass-sub p-3 space-y-1"><div class="flex justify-between gap-2"><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span><button data-del="'+n+'" class="text-xs underline ink-muted">Xóa</button></div><p class="font-semibold ink-main text-sm">'+esc(item.question)+'</p><p class="text-xs ink-muted">'+esc((item.methods||[]).join(' • '))+'</p><button data-view="'+n+'" class="text-xs font-semibold text-pink-700">Xem kết quả đã lưu</button></article>';
-        }).join('');
+      function renderHistory(){const a=read();if(!a.length){historyEl.innerHTML='<p class="text-xs ink-muted">Chưa có phân tích nào được lưu.</p>';return}historyEl.innerHTML=a.slice().reverse().map((item,i)=>{const n=a.length-1-i;return '<article class="glass-sub p-3 space-y-1"><div class="flex justify-between gap-2"><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span><button data-del="'+n+'" class="text-xs underline ink-muted">Xóa</button></div><p class="font-semibold ink-main text-sm">'+esc(item.question)+'</p><p class="text-xs ink-muted">'+esc((item.methods||[]).join(' • '))+'</p><button data-view="'+n+'" class="text-xs font-semibold text-pink-700">Xem kết quả đã lưu</button></article>'}).join('')}
+      function setBusy(on,label){state.busy=on;const b=$('analysisSubmit');b.disabled=on;b.textContent=on?(label||'Đang xử lý…'):'Phân tích bằng Gemini'}
+      async function postJSON(payload){const r=await fetch('/api/interpret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Không thể hoàn tất yêu cầu.');return d}
+      function showChoice(){
+        flowEl.classList.remove('hidden');
+        flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><div class="flex items-center justify-between gap-2"><b class="ink-main">BƯỚC 1 · Đã chọn phương pháp</b><span class="text-xs ink-muted">'+state.methods.length+'/3 phương pháp</span></div><div class="flex flex-wrap gap-2">'+state.methods.map(m=>'<span class="rounded-full px-3 py-1 text-xs font-semibold border border-pink-200 bg-white/80">'+esc(m)+'</span>').join('')+'</div><p class="text-xs ink-muted">'+esc(state.reason)+'</p><div class="border-t border-pink-200/70 pt-3"><p class="font-semibold text-sm ink-main mb-1">BƯỚC 2 · Bạn muốn thao tác theo cách nào?</p><p class="text-xs ink-muted mb-3">Có '+state.pendingMethods.length+' phương pháp cần tương tác: '+esc(state.pendingMethods.join(' → '))+'.</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><button id="manualMode" class="analysis-action primary">🖐️ Tự tay gieo quẻ / rút bài</button><button id="autoMode" class="analysis-action">⚡ Để hệ thống tự mô phỏng</button></div></div></div>';
+        $('manualMode').onclick=()=>startManual();$('autoMode').onclick=()=>runAuto();
       }
-      questionEl.addEventListener('input', () => {
-        suggestionEl.textContent = questionEl.value.trim()
-          ? 'Hệ thống sẽ tự chọn tối đa 3 phương pháp; nếu phù hợp sẽ tự rút bài hoặc gieo quẻ trước khi luận giải.'
-          : 'Hệ thống sẽ tự điều phối phương pháp sau khi bạn nhập câu hỏi.';
+      function drawCoinDraft(){return '<div class="coin-row">'+state.coinDraft.map((v,i)=>'<button type="button" class="coin '+(v===0?'tail':'')+'" data-coin="'+i+'" aria-label="Đồng xu '+(i+1)+'">'+(v===null?'?':v===1?'☀':'☾')+'</button>').join('')+'</div><p class="text-xs text-center ink-muted">Chạm từng đồng xu để ghi nhận mặt Ngửa (☀) hoặc Sấp (☾).</p>'}
+      function renderManual(){
+        const method=state.pendingMethods[state.currentIndex];flowEl.classList.remove('hidden');
+        if(method==='Kinh Dịch'){
+          const round=state.ichingLines.length+1;
+          flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><div class="flex justify-between gap-2"><b class="ink-main">🪙 Kinh Dịch · Lượt '+round+'/6</b><span class="text-xs ink-muted">Phương pháp '+(state.currentIndex+1)+'/'+state.pendingMethods.length+'</span></div><div class="flex gap-1">'+Array.from({length:6},(_,i)=>'<span class="h-1.5 flex-1 rounded-full '+(i<state.ichingLines.length?'bg-pink-500':'bg-pink-100')+'"></span>').join('')+'</div><p class="text-sm ink-main">Tự tung 3 đồng xu, sau đó chọn mặt xuất hiện của từng đồng.</p>'+drawCoinDraft()+'<div class="flex justify-between items-center gap-2"><span class="text-xs ink-muted">Đã ghi nhận '+state.ichingLines.length+'/6 lượt</span><button id="confirmToss" class="analysis-action primary" '+(state.coinDraft.some(x=>x===null)?'disabled style="opacity:.45;cursor:not-allowed"':'')+'>Ghi nhận lượt gieo</button></div></div>';
+          flowEl.querySelectorAll('[data-coin]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.coin);state.coinDraft[i]=state.coinDraft[i]===null?1:state.coinDraft[i]===1?0:1;renderManual()});
+          $('confirmToss').onclick=()=>{const tosses=state.coinDraft.slice(),total=tosses.reduce((s,v)=>s+(v?3:2),0);state.ichingLines.push({tosses,total,label:({6:'Lão âm · hào động',7:'Thiếu dương',8:'Thiếu âm',9:'Lão dương · hào động'})[total]});state.coinDraft=[null,null,null];if(state.ichingLines.length===6){state.interactionResults.push(makeIChing(state.ichingLines,'manual'));nextManual()}else renderManual()};
+        }else if(method==='Tarot'){
+          const count=state.tarotPicked.length;
+          flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><div class="flex justify-between gap-2"><b class="ink-main">🃏 Tarot · Chọn '+(count+1)+'/3 lá</b><span class="text-xs ink-muted">Phương pháp '+(state.currentIndex+1)+'/'+state.pendingMethods.length+'</span></div><p class="text-sm ink-main">Chạm vào một lá bài úp để rút. Chọn đủ 3 lá, hệ thống sẽ lật và hiển thị kết quả.</p><div class="grid grid-cols-3 gap-2">'+Array.from({length:9},(_,i)=>'<button class="tarot-back" data-pick="'+i+'" '+(count>=3?'disabled':'')+'><span class="relative z-10 text-2xl text-pink-400">✧</span></button>').join('')+'</div><p class="text-xs ink-muted">Đã rút '+count+'/3 lá.</p>'+(count?tarotVisual(state.tarotPicked):'')+'</div>';
+          flowEl.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{if(state.tarotPicked.length>=3)return;const used=state.tarotPicked.map(c=>c.name),available=tarotDeck.filter(c=>!used.includes(c.name)),card=shufflePick(available,1)[0];state.tarotPicked.push({...card,position:['Bối cảnh hiện tại','Điều cần chú ý','Gợi ý hướng đi'][state.tarotPicked.length],orientation:Math.random()<.25?'Reversed':'Upright'});if(state.tarotPicked.length===3){state.interactionResults.push({method:'Tarot',mode:'manual',cards:state.tarotPicked.slice(),result:state.tarotPicked.map((c,i)=>(i+1)+'. '+c.position+': '+c.name+' ('+c.vi+') · '+c.orientation).join('\n')});nextManual()}else renderManual()});
+        }else{
+          flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><b class="ink-main">🍀 Lenormand · Chọn 3 lá</b><p class="text-sm ink-main">Chạm lần lượt ba lá úp để rút bài.</p><div class="grid grid-cols-3 gap-2">'+Array.from({length:9},(_,i)=>'<button class="tarot-back" data-len="'+i+'"><span class="relative z-10 text-2xl text-pink-400">✧</span></button>').join('')+'</div><p class="text-xs ink-muted">Đã rút '+state.tarotPicked.length+'/3 lá.</p></div>';
+          flowEl.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{const idx=state.tarotPicked.length;const card=shufflePick(lenormand.map((name,i)=>({name,vi:lenormandVi[i],number:i+1})).filter(c=>!state.tarotPicked.some(x=>x.name===c.name)),1)[0];state.tarotPicked.push({...card,position:['Tình hình hiện tại','Diễn biến gần','Xu hướng'][idx]});if(state.tarotPicked.length===3){state.interactionResults.push({method:'Lenormand',mode:'manual',cards:state.tarotPicked.slice(),result:state.tarotPicked.map((c,i)=>(i+1)+'. '+c.position+': '+c.name+' ('+c.vi+')').join('\n')});nextManual()}else renderManual()});
+        }
+      }
+      function nextManual(){state.currentIndex++;state.ichingLines=[];state.coinDraft=[null,null,null];state.tarotPicked=[];if(state.currentIndex<state.pendingMethods.length)renderManual();else runGemini()}
+      async function startManual(){state.mode='manual';state.phase='interacting';state.currentIndex=0;state.interactionResults=[];state.ichingLines=[];state.tarotPicked=[];renderManual()}
+      async function runAuto(){state.mode='auto';state.phase='auto';flowEl.innerHTML='<div class="analysis-choice p-4 flex items-center gap-3"><div class="soft-spinner"></div><div><b class="text-sm ink-main">Đang mô phỏng các phương pháp…</b><p class="text-xs ink-muted">Hệ thống đang lần lượt hoàn tất toàn bộ kết quả tương tác.</p></div></div>';await new Promise(r=>setTimeout(r,1000));state.interactionResults=state.pendingMethods.map(m=>m==='Kinh Dịch'?randomIChing('auto'):m==='Tarot'?randomTarot('auto'):randomLenormand('auto'));flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><b class="ink-main">BƯỚC 2 · Đã mô phỏng đủ '+state.interactionResults.length+' phương pháp</b>'+state.interactionResults.map(x=>'<div class="glass-sub p-3 space-y-2"><b class="text-xs ink-main">'+esc(x.method)+'</b>'+interactionVisual(x)+'</div>').join('')+'</div>';await runGemini()}
+      async function runGemini(){
+        state.phase='gemini';setBusy(true,'Đang luận giải…');statusEl.textContent='Đang gửi đầy đủ kết quả sang Gemini…';
+        try{
+          const data=await postJSON({phase:'analyze',question:state.question,context:state.context,interactionResults:state.interactionResults});
+          const item={createdAt:new Date().toISOString(),question:state.question,methods:state.methods,reason:state.reason,interactionResults:state.interactionResults,interaction:state.interactionResults[0]||null,subject:state.context.subject,answer:data.text||'',model:data.model||'',mode:state.mode};
+          const all=read();all.push(item);write(all);renderItem(item);renderHistory();statusEl.textContent='Đã hoàn tất 3 bước và lưu riêng vào lịch sử phân tích trên thiết bị này.';state.phase='done';
+          flowEl.innerHTML='<div class="analysis-choice p-3 text-sm ink-main">✓ Đã hoàn tất Bước 2 và Bước 3. Kết quả được lưu trong lịch sử phân tích.</div>';
+        }catch(err){statusEl.textContent=err.message||'Có lỗi xảy ra.';state.phase='error';}
+        finally{setBusy(false)}
+      }
+      function resetFlow(){state.phase='idle';state.methods=[];state.pendingMethods=[];state.interactionResults=[];state.currentIndex=0;state.mode=null;flowEl.classList.add('hidden');flowEl.innerHTML=''}
+      questionEl.addEventListener('input',()=>{suggestionEl.textContent=questionEl.value.trim()?'Hệ thống sẽ chọn 1–3 phương pháp; nếu có Kinh Dịch, Tarot hoặc Lenormand, bạn sẽ được chọn tự thao tác hay mô phỏng.':'Hệ thống sẽ tự điều phối phương pháp sau khi bạn nhập câu hỏi.'});
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();const question=questionEl.value.trim();if(!question||state.busy)return;resetFlow();state.question=question;
+        const subject=document.querySelector('input[name="analysisSubject"]:checked').value;
+        const profile=subject==='self'?readProfile():{name:$('otherName').value.trim(),birthDate:$('otherBirthDate').value,birthTime:$('otherBirthTime').value,birthPlace:$('otherBirthPlace').value.trim()};
+        state.context={subject,profile,calendarProfile:subject==='self'?CALENDAR_PROFILE:null};
+        setBusy(true,'Đang chọn phương pháp…');statusEl.textContent='BƯỚC 1 · Đang phân tích câu hỏi và chọn phương pháp…';
+        try{const route=await postJSON({phase:'route',question,context:state.context});state.methods=route.methods||[];state.reason=route.reason||'';state.pendingMethods=route.interactiveMethods||[];
+          setBusy(false);
+          if(state.pendingMethods.length){state.phase='choice';showChoice();statusEl.textContent='Đã chọn phương pháp. Hãy chọn cách thực hiện Bước 2.'}
+          else{state.interactionResults=[];flowEl.classList.remove('hidden');flowEl.innerHTML='<div class="analysis-choice p-3 text-sm ink-main">Không có phương pháp cần tương tác. Chuyển thẳng sang Bước 3.</div>';await runGemini()}
+        }catch(err){statusEl.textContent=err.message||'Không thể chọn phương pháp.';setBusy(false)}
       });
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const question = questionEl.value.trim();
-        if (!question) return;
-        const subject = document.querySelector('input[name="analysisSubject"]:checked').value;
-        const profile = subject === 'self' ? readProfile() : {
-          name: $('otherName').value.trim(), birthDate: $('otherBirthDate').value,
-          birthTime: $('otherBirthTime').value, birthPlace: $('otherBirthPlace').value.trim()
-        };
-        const context = { subject, profile, calendarProfile: subject === 'self' ? CALENDAR_PROFILE : null };
-        const button = $('analysisSubmit');
-        button.disabled = true; button.textContent = 'Đang thực hiện 3 bước...';
-        statusEl.textContent = 'Đang chọn phương pháp, mô phỏng tương tác (nếu có) và luận giải bằng Gemini...';
-        try {
-          const response = await fetch('/api/interpret', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({question, context})
-          });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.error || 'Không thể hoàn tất yêu cầu.');
-          const item = {
-            createdAt: new Date().toISOString(), question, methods: data.methods || [],
-            reason: data.reason || '', interaction: data.interaction || null,
-            subject, answer: data.text || '', model: data.model || ''
-          };
-          const a = read(); a.push(item); write(a); renderItem(item); render();
-          statusEl.textContent = 'Đã hoàn tất 3 bước và lưu riêng vào lịch sử phân tích trên thiết bị này.';
-        } catch(err) { statusEl.textContent = err.message || 'Có lỗi xảy ra. Vui lòng thử lại.'; }
-        finally { button.disabled = false; button.textContent = 'Phân tích bằng Gemini'; }
-      });
-      historyEl.addEventListener('click',(e) => {
-        const del=e.target.closest('[data-del]'), view=e.target.closest('[data-view]');
-        if(del){const a=read();a.splice(Number(del.dataset.del),1);write(a);render();}
-        else if(view){const item=read()[Number(view.dataset.view)];if(item)renderItem(item);}
-      });
-      $('clearAnalysisHistory').addEventListener('click',()=>{
-        if(!confirm('Xóa toàn bộ lịch sử phân tích trên thiết bị này?')) return;
-        localStorage.removeItem(KEY); latestEl.classList.add('hidden'); render();
-      });
-      render();
+      historyEl.addEventListener('click',e=>{const del=e.target.closest('[data-del]'),view=e.target.closest('[data-view]');if(del){const a=read();a.splice(Number(del.dataset.del),1);write(a);renderHistory()}else if(view){const item=read()[Number(view.dataset.view)];if(item)renderItem(item)}});
+      $('clearAnalysisHistory').addEventListener('click',()=>{if(!confirm('Xóa toàn bộ lịch sử phân tích trên thiết bị này?'))return;localStorage.removeItem(KEY);latestEl.classList.add('hidden');renderHistory()});
+      renderHistory();
     })();
-  </script>
-
-</body>
+  </script></body>
 </html>
