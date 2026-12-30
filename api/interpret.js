@@ -243,7 +243,7 @@ module.exports = async function handler(req, res) {
     'HỒ SƠ NGƯỜI HỎI: ' + JSON.stringify(profile),
     'DỮ LIỆU HỒ SƠ LỊCH CÁ NHÂN (chỉ khi subject=self): ' + (subject === 'self' ? JSON.stringify(calendarProfile) : 'Không áp dụng.'),
     'DỮ LIỆU TRẠCH NHẬT: ' + (tracNhatEvidence ? JSON.stringify(tracNhatEvidence) : 'Không áp dụng.'),
-    'QUY TẮC TRẠCH NHẬT BẮT BUỘC: Chỉ dùng calendar_days do máy chủ kiểm tra. Không tự tạo Can Chi, âm lịch, ngũ hành, điểm, nhãn hoặc ngày. Danh sách ngày đã được máy chủ chọn từ dữ liệu, phải giữ nguyên chính xác. Không tuyên bố hợp/xung Nhật chủ hoặc Dụng thần nếu không có lá số Bát Tự đã kiểm chứng.'
+    'QUY TẮC TRẠCH NHẬT BẮT BUỘC: Chỉ dùng calendar_days do máy chủ kiểm tra. Không tự tạo Can Chi, âm lịch, ngũ hành, điểm, nhãn hoặc ngày. Danh sách ngày đã được máy chủ chọn từ dữ liệu, phải giữ nguyên chính xác. Không tuyên bố hợp/xung Nhật chủ hoặc Dụng thần nếu không có lá số Bát Tự đã kiểm chứng.',
     'CÂU HỎI: ' + question
   ].join('\n\n');
 
