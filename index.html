@@ -459,6 +459,46 @@
           <p class="text-xs ink-muted mt-1">Đặt câu hỏi, để hệ thống gợi ý phương pháp phù hợp hoặc tự chọn thêm phương pháp. Kết quả được lưu riêng, không thay đổi dữ liệu Lịch Tháng.</p></div>
         <div class="glass-sub p-3 text-xs ink-muted"><strong class="ink-main">Lưu ý:</strong> Bản Preview này dùng Gemini để diễn giải và tổng hợp. Nó chưa tự lập lá số, tính quẻ, tính vị trí hành tinh hoặc rút bài. Các hệ thống này mang tính tham khảo, không phải dự đoán chắc chắn.</div>
         <form id="analysisForm" class="space-y-3">
+
+        <div class="glass-sub p-3 space-y-3">
+          <div class="font-semibold ink-main text-sm">👤 Dữ liệu dùng cho lần phân tích</div>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <label class="flex items-center gap-2"><input type="radio" name="analysisSubject" value="self" checked> Hồ sơ cá nhân của tôi</label>
+            <label class="flex items-center gap-2"><input type="radio" name="analysisSubject" value="other"> Người khác (chỉ dùng lần này)</label>
+          </div>
+          <div id="selfProfileFields" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="text-xs ink-muted">Tên hiển thị<input id="profileName" maxlength="80" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Tên của bạn"></label>
+            <label class="text-xs ink-muted">Ngày sinh<input id="profileBirthDate" type="date" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Giờ sinh (nếu biết)<input id="profileBirthTime" type="time" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Nơi sinh<input id="profileBirthPlace" maxlength="120" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Tỉnh/thành phố, quốc gia"></label>
+            <p class="sm:col-span-2 text-xs ink-muted">Hồ sơ này được lưu riêng trên trình duyệt để dùng cho những lần phân tích của bạn. Không tự lấy dữ liệu từ phần lịch nếu bạn chưa xác nhận.</p>
+          </div>
+          <div id="otherProfileFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="text-xs ink-muted">Tên gọi (không bắt buộc)<input id="otherName" maxlength="80" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Có thể để trống"></label>
+            <label class="text-xs ink-muted">Ngày sinh<input id="otherBirthDate" type="date" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Giờ sinh (nếu biết)<input id="otherBirthTime" type="time" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Nơi sinh<input id="otherBirthPlace" maxlength="120" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Tỉnh/thành phố, quốc gia"></label>
+            <p class="sm:col-span-2 text-xs ink-muted">Thông tin này chỉ được gửi cho yêu cầu hiện tại, không lưu thành hồ sơ. Hãy chỉ nhập thông tin khi được người đó đồng ý.</p>
+          </div>
+        </div>
+        <div class="glass-sub p-3 space-y-2">
+          <div class="font-semibold ink-main text-sm">🪄 Trải nghiệm tương tác</div>
+          <p class="text-xs ink-muted">Chọn phương pháp rồi tự thực hiện thao tác. Kết quả được tạo trước khi Gemini diễn giải.</p>
+          <div class="flex flex-wrap gap-2">
+            <select id="interactiveMethod" class="rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main">
+              <option value="">Chưa chọn tương tác</option>
+              <option value="Tarot">Tarot – tự chọn lá</option>
+              <option value="Lenormand">Lenormand – tự chọn lá</option>
+              <option value="Kinh Dịch">Kinh Dịch – gieo 3 đồng xu</option>
+            </select>
+            <select id="interactiveCount" class="rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" aria-label="Số lá bài">
+              <option value="1">1 lá</option><option value="3" selected>3 lá</option><option value="5">5 lá</option>
+            </select>
+            <button id="startInteractive" type="button" class="qa-btn-primary rounded-xl px-3 py-2 text-sm font-semibold">Bắt đầu</button>
+          </div>
+          <div id="interactiveStage" class="space-y-2 text-sm ink-main" aria-live="polite"><p class="text-xs ink-muted">Chọn Tarot, Lenormand hoặc Kinh Dịch để bắt đầu.</p></div>
+          <div id="interactiveResult" class="hidden rounded-xl border border-pink-200 bg-white/80 p-3 text-xs ink-main"></div>
+        </div>
           <div><label for="analysisQuestion" class="block text-sm font-semibold ink-main mb-1">Câu hỏi cần phân tích</label>
             <textarea id="analysisQuestion" rows="3" maxlength="2000" required class="w-full rounded-xl border border-pink-200 bg-white/90 p-3 text-sm ink-main focus:outline-none focus:ring-2 focus:ring-pink-300" placeholder="Ví dụ: Mình muốn cân nhắc thời điểm phù hợp để bắt đầu một dự án học tập..."></textarea>
             <p id="analysisSuggestion" class="text-xs ink-muted mt-1">Gợi ý phương pháp sẽ xuất hiện khi bạn nhập câu hỏi.</p></div>
@@ -1802,13 +1842,28 @@
   <script>
     (function initAnalysisModule() {
       const KEY = 'ptt_2027_analysis_history_v1';
-      const questionEl = document.getElementById('analysisQuestion');
-      const suggestionEl = document.getElementById('analysisSuggestion');
-      const form = document.getElementById('analysisForm');
-      const statusEl = document.getElementById('analysisStatus');
-      const historyEl = document.getElementById('analysisHistory');
-      const latestEl = document.getElementById('analysisLatest');
+      const PROFILE_KEY = 'ptt_2027_personal_profile_v1';
+      const $ = (id) => document.getElementById(id);
+      const questionEl = $('analysisQuestion'), suggestionEl = $('analysisSuggestion');
+      const form = $('analysisForm'), statusEl = $('analysisStatus');
+      const historyEl = $('analysisHistory'), latestEl = $('analysisLatest');
+      const stage = $('interactiveStage'), resultBox = $('interactiveResult');
       if (!form) return;
+      const profileFields = ['profileName','profileBirthDate','profileBirthTime','profileBirthPlace'];
+      function readProfile() { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') || {}; } catch { return {}; } }
+      function saveProfile() {
+        const p = {};
+        profileFields.forEach(id => p[id.replace('profile','').replace(/^./, c => c.toLowerCase())] = $(id).value.trim());
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      }
+      const savedProfile = readProfile();
+      profileFields.forEach(id => { if (savedProfile[id.replace('profile','').replace(/^./, c => c.toLowerCase())]) $(id).value = savedProfile[id.replace('profile','').replace(/^./, c => c.toLowerCase())]; });
+      profileFields.forEach(id => $(id).addEventListener('change', saveProfile));
+      document.querySelectorAll('input[name="analysisSubject"]').forEach(r => r.addEventListener('change', () => {
+        const other = document.querySelector('input[name="analysisSubject"]:checked').value === 'other';
+        $('selfProfileFields').classList.toggle('hidden', other);
+        $('otherProfileFields').classList.toggle('hidden', !other);
+      }));
       function suggest(q) {
         q = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
         if (/ngay nao|chon ngay|thoi diem|khai truong|ky ket|bat dau|xuat hanh/.test(q)) return ['Trạch Nhật','Kinh Dịch','Chiêm tinh phương Tây'];
@@ -1821,45 +1876,105 @@
       }
       function read() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
       function write(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { statusEl.textContent = 'Không đủ bộ nhớ để lưu lịch sử.'; } }
-      function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+      function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+      function randomInt(max) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % max; }
+      let interaction = null;
+      const major = ['The Fool','The Magician','The High Priestess','The Empress','The Emperor','The Hierophant','The Lovers','The Chariot','Strength','The Hermit','Wheel of Fortune','Justice','The Hanged Man','Death','Temperance','The Devil','The Tower','The Star','The Moon','The Sun','Judgement','The World'];
+      const suits = ['Wands','Cups','Swords','Pentacles'], ranks = ['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+      const tarotDeck = [...major, ...suits.flatMap(s => ranks.map(r => r + ' of ' + s))];
+      const lenormandDeck = ['Rider','Clover','Ship','House','Tree','Clouds','Snake','Coffin','Bouquet','Scythe','Whip','Birds','Child','Fox','Bear','Stars','Stork','Dog','Tower','Garden','Mountain','Crossroads','Mice','Heart','Ring','Book','Letter','Man','Woman','Lily','Sun','Moon','Key','Fish','Anchor','Cross'];
+      function showCards() {
+        const count = Number($('interactiveCount').value);
+        const deck = interaction.method === 'Tarot' ? tarotDeck : lenormandDeck;
+        const shuffled = deck.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) { const j = randomInt(i + 1); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+        interaction.cards = shuffled.slice(0, count).map((name, i) => ({position:i+1,name,revealed:false}));
+        stage.innerHTML = '<p class="text-xs ink-muted">Hãy chọn từng lá úp theo thứ tự bạn muốn. Mỗi lá chỉ được chọn một lần.</p><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">' +
+          interaction.cards.map((c,i) => '<button type="button" data-card="'+i+'" class="glass-sub min-h-24 p-2 rounded-xl text-center font-semibold">🌙<span class="block text-xs mt-2">Vị trí '+(i+1)+'</span></button>').join('') + '</div>';
+        stage.querySelectorAll('[data-card]').forEach(b => b.onclick = () => {
+          const c = interaction.cards[Number(b.dataset.card)]; if (c.revealed) return;
+          c.revealed = true; b.disabled = true; b.classList.add('opacity-70');
+          b.innerHTML = '<span class="text-xs">'+esc(c.name)+'</span>';
+          const names = interaction.cards.filter(x=>x.revealed).map(x=>x.name);
+          if (interaction.cards.every(x=>x.revealed)) {
+            interaction.result = interaction.cards.map(x=>'Vị trí '+x.position+': '+x.name).join('\n');
+            resultBox.classList.remove('hidden'); resultBox.textContent = 'Kết quả đã rút:\n'+interaction.result;
+            statusEl.textContent = 'Đã hoàn tất trải bài. Bạn có thể gửi câu hỏi để diễn giải.';
+          } else statusEl.textContent = 'Đã lật '+names.length+'/'+count+' lá.';
+        });
+      }
+      function startInteraction() {
+        const method = $('interactiveMethod').value;
+        if (!method) { stage.textContent = 'Hãy chọn phương pháp tương tác trước.'; return; }
+        resultBox.classList.add('hidden'); interaction = {method,result:''};
+        if (method === 'Kinh Dịch') {
+          interaction.lines = [];
+          stage.innerHTML = '<p class="text-xs ink-muted">Gieo 3 đồng xu trong 6 lượt. Quy ước: ngửa = 3, sấp = 2; tổng 6/7/8/9 lần lượt là lão âm, thiếu dương, thiếu âm, lão dương. Mỗi lượt nhấn nút để gieo.</p><div id="coinProgress" class="font-semibold">Chưa gieo lượt nào (0/6)</div><div id="coinLines" class="space-y-1"></div><button id="castCoins" type="button" class="qa-btn-primary rounded-xl px-3 py-2 text-sm font-semibold">🪙 Gieo lượt 1</button>';
+          $('castCoins').onclick = () => {
+            const tosses = [randomInt(2),randomInt(2),randomInt(2)];
+            const total = tosses.reduce((sum,x)=>sum+(x?3:2),0);
+            const labels = {6:'Lão âm (âm động)',7:'Thiếu dương',8:'Thiếu âm',9:'Lão dương (dương động)'};
+            interaction.lines.push({tosses,total,label:labels[total]});
+            $('coinProgress').textContent = 'Đã gieo '+interaction.lines.length+'/6 lượt';
+            $('coinLines').innerHTML = interaction.lines.map((x,i)=>'<div class="glass-sub p-2 rounded-lg">Hào '+(i+1)+' · '+x.tosses.map(v=>v?'Ngửa':'Sấp').join(' – ')+' · Tổng '+x.total+' · '+x.label+'</div>').join('');
+            if (interaction.lines.length === 6) {
+              interaction.result = 'Sáu lượt gieo (từ hào 1 đến hào 6):\n'+interaction.lines.map((x,i)=>(i+1)+'. '+x.label+' ['+x.total+']').join('\n');
+              resultBox.classList.remove('hidden'); resultBox.textContent = interaction.result;
+              $('castCoins').disabled = true; $('castCoins').textContent = 'Đã hoàn thành gieo quẻ';
+              statusEl.textContent = 'Đã lập dữ liệu 6 hào. Gửi câu hỏi để Gemini diễn giải.';
+            } else $('castCoins').textContent = '🪙 Gieo lượt '+(interaction.lines.length+1);
+          };
+        } else showCards();
+      }
+      $('startInteractive').addEventListener('click', startInteraction);
+      $('interactiveMethod').addEventListener('change', () => { interaction = null; resultBox.classList.add('hidden'); stage.textContent = 'Nhấn “Bắt đầu” để thực hiện lựa chọn.'; });
       function show(item) {
         latestEl.classList.remove('hidden');
-        latestEl.innerHTML = '<div class="flex justify-between gap-2"><h3 class="font-bold ink-main">✨ Kết quả phân tích</h3><span class="text-xs ink-muted">' + new Date(item.createdAt).toLocaleString('vi-VN') + '</span></div><p class="text-sm font-semibold ink-main">' + esc(item.question) + '</p><p class="text-xs ink-muted">' + esc(item.methods.join(' • ')) + '</p><div class="text-sm leading-relaxed whitespace-pre-wrap ink-main">' + esc(item.answer) + '</div>';
+        latestEl.innerHTML = '<div class="flex justify-between gap-2"><h3 class="font-bold ink-main">✨ Kết quả phân tích</h3><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span></div><p class="text-sm font-semibold ink-main">'+esc(item.question)+'</p><p class="text-xs ink-muted">'+esc(item.methods.join(' • '))+' · '+(item.subject==='other'?'Phân tích một lần cho người khác':'Hồ sơ cá nhân')+'</p><div class="text-sm leading-relaxed whitespace-pre-wrap ink-main">'+esc(item.answer)+'</div>';
       }
       function render() {
         const a = read();
         if (!a.length) { historyEl.innerHTML = '<p class="text-xs ink-muted">Chưa có phân tích nào được lưu.</p>'; return; }
-        historyEl.innerHTML = a.slice().reverse().map((item, i) => {
-          const n = a.length - 1 - i;
-          return '<article class="glass-sub p-3 space-y-1"><div class="flex justify-between gap-2"><span class="text-xs ink-muted">' + new Date(item.createdAt).toLocaleString('vi-VN') + '</span><button data-del="' + n + '" class="text-xs underline ink-muted">Xóa</button></div><p class="font-semibold ink-main text-sm">' + esc(item.question) + '</p><p class="text-xs ink-muted">' + esc(item.methods.join(' • ')) + '</p><button data-view="' + n + '" class="text-xs font-semibold text-pink-700">Xem kết quả đã lưu</button></article>';
+        historyEl.innerHTML = a.slice().reverse().map((item,i) => {
+          const n = a.length-1-i;
+          return '<article class="glass-sub p-3 space-y-1"><div class="flex justify-between gap-2"><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span><button data-del="'+n+'" class="text-xs underline ink-muted">Xóa</button></div><p class="font-semibold ink-main text-sm">'+esc(item.question)+'</p><p class="text-xs ink-muted">'+esc(item.methods.join(' • '))+' · '+(item.subject==='other'?'Người khác (một lần)':'Hồ sơ cá nhân')+'</p><button data-view="'+n+'" class="text-xs font-semibold text-pink-700">Xem kết quả đã lưu</button></article>';
         }).join('');
       }
-      questionEl.addEventListener('input', () => { const m = suggest(questionEl.value); suggestionEl.textContent = questionEl.value.trim() ? 'Gợi ý tự động: ' + m.join(' • ') : 'Gợi ý phương pháp sẽ xuất hiện khi bạn nhập câu hỏi.'; });
+      questionEl.addEventListener('input', () => { const m=suggest(questionEl.value); suggestionEl.textContent=questionEl.value.trim()?'Gợi ý tự động: '+m.join(' • '):'Gợi ý phương pháp sẽ xuất hiện khi bạn nhập câu hỏi.'; });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const question = questionEl.value.trim();
-        if (!question) return;
-        const manual = Array.from(document.querySelectorAll('.analysis-method:checked')).map(x => x.value);
-        const methods = manual.length ? manual : suggest(question);
-        const button = document.getElementById('analysisSubmit');
-        button.disabled = true; button.textContent = 'Đang phân tích...'; statusEl.textContent = 'Đang gửi yêu cầu đến Gemini...';
+        const question=questionEl.value.trim(); if (!question) return;
+        const manual=Array.from(document.querySelectorAll('.analysis-method:checked')).map(x=>x.value);
+        const interactiveMethod=$('interactiveMethod').value;
+        if (['Tarot','Lenormand','Kinh Dịch'].includes(interactiveMethod) && (!interaction || interaction.method!==interactiveMethod || !interaction.result)) {
+          statusEl.textContent='Hãy hoàn tất thao tác bốc bài hoặc gieo quẻ trước khi phân tích.'; return;
+        }
+        const methods=Array.from(new Set([...(manual.length?manual:suggest(question)),...(interaction?.result?[interactiveMethod]:[])]));
+        const subject=document.querySelector('input[name="analysisSubject"]:checked').value;
+        const profile=subject==='self'?readProfile():{
+          name:$('otherName').value.trim(),birthDate:$('otherBirthDate').value,
+          birthTime:$('otherBirthTime').value,birthPlace:$('otherBirthPlace').value.trim()
+        };
+        const context={subject,profile,interaction:interaction?.result?{method:interaction.method,result:interaction.result}:null};
+        const button=$('analysisSubmit'); button.disabled=true; button.textContent='Đang phân tích...'; statusEl.textContent='Đang gửi kết quả và bối cảnh đến Gemini...';
         try {
-          const response = await fetch('/api/interpret', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question,methods}) });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.error || 'Không thể hoàn tất yêu cầu.');
-          const item = {createdAt:new Date().toISOString(),question,methods,answer:data.text,model:data.model || ''};
-          const a = read(); a.push(item); write(a); show(item); render(); statusEl.textContent = 'Đã lưu kết quả trên thiết bị này.';
-        } catch (err) { statusEl.textContent = err.message || 'Có lỗi xảy ra. Vui lòng thử lại.'; }
-        finally { button.disabled = false; button.textContent = 'Phân tích bằng Gemini'; }
+          const response=await fetch('/api/interpret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,methods,context})});
+          const data=await response.json().catch(()=>({}));
+          if (!response.ok) throw new Error(data.error||'Không thể hoàn tất yêu cầu.');
+          const item={createdAt:new Date().toISOString(),question,methods,subject,answer:data.text,model:data.model||'',interaction:context.interaction};
+          const a=read(); a.push(item); write(a); show(item); render();
+          statusEl.textContent='Đã lưu kết quả và loại nguồn dữ liệu trên thiết bị này. Dữ liệu hồ sơ người khác không được lưu.';
+        } catch(err) { statusEl.textContent=err.message||'Có lỗi xảy ra. Vui lòng thử lại.'; }
+        finally { button.disabled=false; button.textContent='Phân tích bằng Gemini'; }
       });
-      historyEl.addEventListener('click', (e) => {
-        const del = e.target.closest('[data-del]'), view = e.target.closest('[data-view]');
-        if (del) { const a = read(); a.splice(Number(del.dataset.del),1); write(a); render(); }
-        else if (view) { const item = read()[Number(view.dataset.view)]; if (item) show(item); }
+      historyEl.addEventListener('click',(e)=>{
+        const del=e.target.closest('[data-del]'),view=e.target.closest('[data-view]');
+        if(del){const a=read();a.splice(Number(del.dataset.del),1);write(a);render();}
+        else if(view){const item=read()[Number(view.dataset.view)];if(item)show(item);}
       });
-      document.getElementById('clearAnalysisHistory').addEventListener('click', () => {
-        if (!confirm('Xóa toàn bộ lịch sử phân tích trên thiết bị này?')) return;
-        localStorage.removeItem(KEY); latestEl.classList.add('hidden'); render();
+      $('clearAnalysisHistory').addEventListener('click',()=>{
+        if(!confirm('Xóa toàn bộ lịch sử phân tích trên thiết bị này?'))return;
+        localStorage.removeItem(KEY);latestEl.classList.add('hidden');render();
       });
       render();
     })();
