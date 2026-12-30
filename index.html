@@ -484,7 +484,7 @@
       <div class="glass-card p-4 sm:p-5 space-y-3">
         <div><h2 class="text-lg font-bold ink-main">🔮 Không gian phân tích riêng</h2>
           <p class="text-xs ink-muted mt-1">Đặt câu hỏi; hệ thống sẽ tự điều phối phương pháp và thực hiện các bước tương tác cần thiết. Kết quả được lưu riêng, không thay đổi dữ liệu Lịch Tháng.</p></div>
-        <div class="glass-sub p-3 text-xs ink-muted"><strong class="ink-main">Quy trình tự động:</strong> Hệ thống chọn 1–3 phương pháp phù hợp, tự mô phỏng rút bài/gieo quẻ nếu cần, rồi tổng hợp luận giải. Kết quả mang tính tham khảo và chiêm nghiệm, không phải dự đoán chắc chắn.</div>
+        <div class="glass-sub p-3 text-xs ink-muted"><strong class="ink-main">Quy trình 3 bước:</strong> Hệ thống chọn 1–3 phương pháp; nếu có Kinh Dịch, Tarot hoặc Lenormand, bạn chọn tự thao tác hoặc để web mô phỏng, sau đó Gemini tổng hợp luận giải. Kết quả mang tính tham khảo và chiêm nghiệm, không phải dự đoán chắc chắn.</div>
         <form id="analysisForm" class="space-y-3">
 
         <div class="glass-sub p-3 space-y-3">
@@ -1891,8 +1891,8 @@
         const bits=lines.map(x=>x.total===7||x.total===9?'1':'0').join('');
         const changed=lines.map(x=>(x.total===6||x.total===9)?(x.total===9?'0':'1'):(x.total===7?'1':'0')).join('');
         const upper=bits.slice(3),lower=bits.slice(0,3),cu=changed.slice(3),cl=changed.slice(0,3);
-        const name=hexNames[bits]||('Quẻ '+(trigram[upper]||'')+' trên '+(trigram[lower]||''));
-        const changedName=hexNames[changed]||('Quẻ '+(trigram[cu]||'')+' trên '+(trigram[cl]||''));
+        const name=hexNames[bits.split('').reverse().join('')]||('Quẻ '+(trigram[upper]||'')+' trên '+(trigram[lower]||''));
+        const changedName=hexNames[changed.split('').reverse().join('')]||('Quẻ '+(trigram[cu]||'')+' trên '+(trigram[cl]||''));
         const tossNames=v=>v===1?'Ngửa':'Sấp';
         const result=lines.map((x,i)=>'Hào '+(i+1)+': '+x.tosses.map(tossNames).join(' – ')+'; tổng '+x.total+' ('+x.label+')').join('\n')+'\nQuẻ chủ: '+name+'\nQuẻ biến: '+changedName;
         return {method:'Kinh Dịch',mode,lines,hexagram:{bits,name,upper:trigram[upper],lower:trigram[lower]},changedHexagram:{bits:changed,name:changedName,upper:trigram[cu],lower:trigram[cl]},result};
