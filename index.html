@@ -1894,8 +1894,8 @@
       const CALENDAR_PROFILE={name:'Phạm Thu Trâm',birthDate:'2007-09-09',birthTime:'06:40',birthPlace:'Hải Phòng, Việt Nam',gender:'Nữ',birthYear:2007,zodiacYear:'Đinh Hợi'};
       const state={phase:'idle',question:'',context:null,methods:[],pendingMethods:[],interactionResults:[],mode:null,currentIndex:0,ichingLines:[],coinDraft:[null,null,null],tarotPicked:[],busy:false};
       function calendarDaysForQuestion(question){
-        const q=String(question||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d');
-        const m=q.match(/thang\\s+(\\d{1,2})\\s*(?:\\/|nam\\s+)?\\s*(20\\d{2})?/);
+        const q=String(question||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+        const m=q.match(/thang\s+(\d{1,2})\s*(?:\/|nam\s+)?\s*(20\d{2})?/);
         if(!m)return [];
         const month=Number(m[1]),year=Number(m[2]||2027);
         if(month<1||month>12)return [];
