@@ -1949,23 +1949,23 @@
         return '<p class="text-sm whitespace-pre-wrap">'+esc(item.result||'')+'</p>';
       }
       function markdownHtml(source){
-        const raw=window.marked?window.marked.parse(String(source||''),{gfm:true,breaks:false}):'<p>'+esc(source||'').replace(/\\n/g,'<br>')+'</p>';
+        const raw=window.marked?window.marked.parse(String(source||''),{gfm:true,breaks:false}):'<p>'+esc(source||'').replace(/\n/g,'<br>')+'</p>';
         return window.DOMPurify?window.DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}}):raw;
       }
       function markdownPlain(source){
-        return String(source||'').replace(/^\\s{0,3}#{1,6}\\s*/gm,'').replace(/\\*\\*(.*?)\\*\\*/g,'$1').replace(/\\*(.*?)\\*/g,'$1').replace(/\\[(.*?)\\]\\([^)]*\\)/g,'$1').replace(/^\\s*[-*+]\\s+/gm,'').replace(/^\\s*\\d+[.)]\\s+/gm,'').replace(/\\s+/g,' ').trim();
+        return String(source||'').replace(/^\s{0,3}#{1,6}\s*/gm,'').replace(/\*\*(.*?)\*\*/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/\[(.*?)\]\([^)]*\)/g,'$1').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*\d+[.)]\s+/gm,'').replace(/\s+/g,' ').trim();
       }
       function quickVerdict(answer,question){
-        const lines=String(answer||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
-        const first=lines.find(x=>!/^#{1,6}\\s/.test(x)&&!/^[-*+]\\s/.test(x))||lines[0]||'Chưa có phần kết luận ngắn.';
-        const summary=markdownPlain(first).replace(/^Kết luận(?: nhanh)?[:：]?\\s*/i,'').slice(0,300);
+        const lines=String(answer||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+        const first=lines.find(x=>!/^#{1,6}\s/.test(x)&&!/^[-*+]\s/.test(x))||lines[0]||'Chưa có phần kết luận ngắn.';
+        const summary=markdownPlain(first).replace(/^Kết luận(?: nhanh)?[:：]?\s*/i,'').slice(0,300);
         const q=String(question||'');
-        const dateMatch=q.match(/\\b(?:0?[1-9]|[12]\\d|3[01])[\\/-](?:0?[1-9]|1[0-2])(?:[\\/-]20\\d{2})?\\b/);
-        const timeMatch=q.match(/\\b(?:[01]?\\d|2[0-3])(?:[:h][0-5]\\d)?\\s*(?:giờ)?\\b/i);
+        const dateMatch=q.match(/\b(?:0?[1-9]|[12]\d|3[01])[\/-](?:0?[1-9]|1[0-2])(?:[\/-]20\d{2})?\b/);
+        const timeMatch=q.match(/\b(?:[01]?\d|2[0-3])(?:[:h][0-5]\d)?\s*(?:giờ)?\b/i);
         const lower=summary.toLowerCase();
         let status='CÂN NHẮC';
-        if(/\\b(không nên|nên tránh|tránh|bất lợi|chưa phù hợp)\\b/.test(lower))status='NÊN TRÁNH';
-        else if(/\\b(nên|thuận lợi|phù hợp|có thể tiến hành)\\b/.test(lower))status='CÓ THỂ CÂN NHẮC';
+        if(/\b(không nên|nên tránh|tránh|bất lợi|chưa phù hợp)\b/.test(lower))status='NÊN TRÁNH';
+        else if(/\b(nên|thuận lợi|phù hợp|có thể tiến hành)\b/.test(lower))status='CÓ THỂ CÂN NHẮC';
         const timeLine=lines.map(markdownPlain).find(x=>/(khung giờ|giờ tốt|giờ nên chọn|giờ khuyên dùng)/i.test(x));
         return {summary:summary||'Xem phần luận giải chi tiết bên dưới.',status,date:dateMatch?dateMatch[0]:'',time:timeLine?timeLine.slice(0,180):'',askedTime:timeMatch?timeMatch[0]:''};
       }
@@ -1987,7 +1987,7 @@
           :'<span class="analysis-pill soft">⚡ Không cần tương tác trước</span>';
         const interactionDetails=results.length?'<details class="analysis-interaction"><summary>🃏 Xem kết quả gieo quẻ / rút bài ('+results.length+')</summary><div class="space-y-3 mt-3">'+results.map(x=>'<div class="glass-sub p-3 space-y-2"><div class="font-bold text-xs ink-main">'+esc(x.method)+' · '+(x.mode==='manual'?'Bạn tự thao tác':'Hệ thống mô phỏng')+'</div>'+interactionVisual(x)+'<p class="text-xs whitespace-pre-wrap ink-muted">'+esc(x.result||'')+'</p></div>').join('')+'</div></details>':'';
         const rendered=markdownHtml(item.answer);
-        const enhanced=rendered.replace(/<h([1-6])([^>]*)>([\\s\\S]*?)<\\/h\\1>/gi,(whole,level,attrs,title)=>{
+        const enhanced=rendered.replace(/<h([1-6])([^>]*)>([\s\S]*?)<\/h\1>/gi,(whole,level,attrs,title)=>{
           const plain=markdownPlain(title);
           return '<h'+level+attrs+'><span class="section-icon">'+sectionIcon(plain)+'</span> '+title+'</h'+level+'>';
         });
