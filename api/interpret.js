@@ -130,9 +130,6 @@ module.exports = async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed.' });
   }
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: 'Gemini chưa được cấu hình. Hãy kiểm tra GEMINI_API_KEY trong Vercel Preview.' });
-
   const body = req.body || {};
   const question = typeof body.question === 'string' ? body.question.trim() : '';
   const rawContext = body.context && typeof body.context === 'object' ? body.context : {};
@@ -158,9 +155,26 @@ module.exports = async function handler(req, res) {
   if (!question || question.length > 2000) return res.status(400).json({error:'Câu hỏi cần có nội dung và không vượt quá 2.000 ký tự.'});
 
   const route = routeQuestion(question);
-  const interaction = route.interactiveMethod === 'Tarot' ? drawTarot()
-    : route.interactiveMethod === 'Lenormand' ? drawLenormand()
-    : route.interactiveMethod === 'Kinh Dịch' ? castIChing() : null;
+  const interactiveMethods = route.methods.filter(method => ['Kinh Dịch','Tarot','Lenormand'].includes(method));
+  if (body.phase === 'route') {
+    return res.status(200).json({
+      phase:'choice', methods:route.methods, reason:route.reason,
+      interactiveMethods, needsInteraction:interactiveMethods.length > 0
+    });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: 'Gemini chưa được cấu hình. Hãy kiểm tra GEMINI_API_KEY trong Vercel Preview.' });
+  const submittedResults = Array.isArray(body.interactionResults) ? body.interactionResults : [];
+  const resultMap = new Map(submittedResults.map(item => [item && item.method, item]));
+  const missingMethods = interactiveMethods.filter(method => {
+    const item = resultMap.get(method);
+    return !item || typeof item.result !== 'string' || !item.result.trim();
+  });
+  if (missingMethods.length) {
+    return res.status(400).json({error:'Chưa có đủ kết quả tương tác cho: ' + missingMethods.join(', ') + '.'});
+  }
+  const interactionResults = interactiveMethods.map(method => resultMap.get(method));
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const prompt = [
     'VAI TRÒ: Bạn là chuyên gia tư vấn tổng hợp của Lịch Cá Nhân 2027. Trả lời bằng tiếng Việt, gần gũi, rõ ràng, có tính tham khảo và định hướng tích cực.',
@@ -169,12 +183,12 @@ module.exports = async function handler(req, res) {
     'TỔNG HỢP: Liên kết các phương pháp đã chọn thành một câu chuyện logic, không tách thành các đoạn rời rạc. Chỉ dùng thông tin thực sự có trong hồ sơ và kết quả tương tác. Nếu có kết quả tương tác, phải diễn giải đúng lá/quẻ/hào và vị trí đã cung cấp; tuyệt đối không tự rút thêm.',
     'GIỚI HẠN DỮ LIỆU: Không tự bịa lá số Tử Vi, trụ Bát Tự, vị trí hành tinh, cung mọc, góc chiếu hoặc phép tính Thần số học chưa được tính và xác minh. Ngày giờ/nơi sinh chỉ là dữ liệu đầu vào, không đồng nghĩa đã có lá số chính xác. Nếu thiếu dữ liệu hoặc chưa có công cụ tính, nói rõ giới hạn và không giả vờ đã tính.',
     'HỒ SƠ: Chỉ dùng hồ sơ cá nhân mặc định khi subject=self. Hồ sơ chính chủ là nữ, sinh 09/09/2007 lúc 06:40 tại Hải Phòng, Việt Nam; các trường mệnh lý khác chỉ dùng nếu được cung cấp rõ trong dữ liệu. Không tự suy diễn thêm. Khi subject=other, tuyệt đối không dùng dữ liệu chính chủ; hồ sơ người khác chỉ dùng cho câu hỏi hiện tại.',
-    'TƯƠNG TÁC: Tarot/Lenormand/Kinh Dịch được máy chủ mô phỏng ngẫu nhiên và cung cấp ở dưới. Nêu đúng tên lá/quẻ, vị trí hoặc hào. Ghi rõ đây là lượt mô phỏng thay người dùng; người dùng có thể yêu cầu rút/gieo lại. Không mô tả kết quả ngẫu nhiên như sự kiện khách quan.',
+    'TƯƠNG TÁC: Chỉ diễn giải các kết quả thực tế được giao diện gửi lên. Mỗi phương pháp tương tác đã chọn phải có đúng một kết quả. Không tự mô phỏng, rút thêm, gieo thêm hoặc thay đổi dữ liệu. Kết quả do người dùng tự thao tác hay web mô phỏng được đánh dấu trong từng object.',
     'AN TOÀN VÀ TÍNH THAM KHẢO: Đây là hệ thống biểu tượng/truyền thống để tham khảo và tự phản tỉnh, không phải kết luận khoa học hay bảo đảm dự đoán. Với sức khỏe, pháp lý, tài chính, an toàn hoặc quyết định hệ trọng, không thay thế thông tin chuyên môn và kiểm chứng thực tế.',
     'TRÌNH BÀY: Gọn, dễ đọc trên điện thoại, dùng tiêu đề ngắn hoặc gạch đầu dòng. Cấu trúc: Kết luận trực tiếp; Luận giải kết hợp; Điều nên lưu ý; kết thúc bằng một câu nhắc rằng quyết định thực tế vẫn do người hỏi chủ động.',
     'PHƯƠNG PHÁP ĐÃ ĐƯỢC CHỌN: ' + route.methods.join(', '),
     'LÝ DO ĐIỀU PHỐI: ' + route.reason,
-    'KẾT QUẢ TƯƠNG TÁC: ' + (interaction ? JSON.stringify(interaction) : 'Không cần tương tác trước.'),
+    'KẾT QUẢ TƯƠNG TÁC ĐẦY ĐỦ: ' + (interactionResults.length ? JSON.stringify(interactionResults) : 'Không cần tương tác trước.'),
     'HỒ SƠ NGƯỜI HỎI: ' + JSON.stringify(profile),
     'DỮ LIỆU HỒ SƠ LỊCH CÁ NHÂN (chỉ khi subject=self): ' + (subject === 'self' ? JSON.stringify(calendarProfile) : 'Không áp dụng.'),
     'CÂU HỎI: ' + question
@@ -214,8 +228,9 @@ module.exports = async function handler(req, res) {
     if (!text) return res.status(502).json({error:'Gemini không trả về nội dung. Hãy thử lại.'});
     return res.status(200).json({
       text, model, methods:route.methods, reason:route.reason,
-      interactiveMethods:interaction ? [{method:interaction.method,suggestedCount:interaction.method==='Kinh Dịch'?6:3}] : [],
-      interaction
+      interactiveMethods,
+      interactionResults,
+      interaction:interactionResults[0] || null
     });
   } catch {
     return res.status(502).json({error:'Không thể kết nối Gemini lúc này. Hãy kiểm tra mạng và thử lại.'});
