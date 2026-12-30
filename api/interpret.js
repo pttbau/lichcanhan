@@ -49,7 +49,7 @@ function validateCalendarDays(question, context) {
 }
 function renderTracNhatEvidence(result) {
   const line = d => '- ' + d.date + ' (' + d.weekday + ') · Âm lịch ' + d.lunar + ' · ' + d.canchi + ' · Ngũ hành ' + d.element + ' · ' + d.score + '/100 — ' + d.tier + '. Lý do: ' + (d.good[0] || 'Điểm và nhãn theo dữ liệu lịch').replace(/[. ]+$/,'') + '. Khung giờ dữ liệu: ' + (d.hours || 'không có dữ liệu') + '.';
-  return '\n\n## Trạch Nhật — các ngày đối chiếu trực tiếp từ calendar_days\n### 5 ngày có điểm phù hợp học tập/thi cử cao nhất\n' +
+  return '\n\n## Trạch Nhật — các ngày đối chiếu trực tiếp từ calendar_days\n### ' + result.recommended_dates.length + ' ngày có điểm phù hợp học tập/thi cử cao nhất\n' +
     result.recommended_dates.map(line).join('\n') +
     '\n\n### 3 ngày có điểm thấp nhất nên cân nhắc tránh\n' +
     result.avoid_dates.map(d=>'- ' + d.date + ' (' + d.weekday + ') · Âm lịch ' + d.lunar + ' · ' + d.canchi + ' · Ngũ hành ' + d.element + ' · ' + d.score + '/100 — ' + d.tier + '. Lưu ý: ' + (d.avoid[0] || 'Điểm ngày thấp theo dữ liệu lịch').replace(/[. ]+$/,'') + '.').join('\n') +
