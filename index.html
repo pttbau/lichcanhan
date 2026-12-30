@@ -2053,7 +2053,7 @@
         e.preventDefault();const question=questionEl.value.trim();if(!question||state.busy)return;resetFlow();state.question=question;
         const subject=document.querySelector('input[name="analysisSubject"]:checked').value;
         const profile=subject==='self'?readProfile():{name:$('otherName').value.trim(),birthDate:$('otherBirthDate').value,birthTime:$('otherBirthTime').value,birthPlace:$('otherBirthPlace').value.trim()};
-        state.context={subject,profile,calendarProfile:subject==='self'?CALENDAR_PROFILE:null,calendar_days:calendarDaysForQuestion(question)};
+        state.context={subject,profile,calendarProfile:subject==='self'?CALENDAR_PROFILE:null,calendar_days:subject==='self'?calendarDaysForQuestion(question):[]};
         setBusy(true,'Đang chọn phương pháp…');statusEl.textContent='BƯỚC 1 · Đang phân tích câu hỏi và chọn phương pháp…';
         try{const route=await postJSON({phase:'route',question,context:state.context});state.methods=route.methods||[];state.reason=route.reason||'';state.pendingMethods=route.interactiveMethods||[];
           setBusy(false);
