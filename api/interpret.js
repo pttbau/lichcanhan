@@ -71,13 +71,29 @@ module.exports = async function handler(req, res) {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      // Log only upstream status and a bounded, redacted error message.
+      // Never log the API key, prompt, profile, or request body.
+      const googleError = data && data.error ? data.error : {};
+      const safeMessage = typeof googleError.message === 'string'
+        ? googleError.message.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED]').slice(0, 500)
+        : '';
+      console.error('[Gemini API error]', JSON.stringify({
+        httpStatus: response.status,
+        googleStatus: typeof googleError.status === 'string' ? googleError.status.slice(0, 80) : '',
+        message: safeMessage
+      }));
+
       const status = response.status === 429 ? 429 : response.status === 403 ? 403 : 502;
       return res.status(status).json({
         error: response.status === 429
           ? 'Gemini đang hết hạn mức miễn phí hoặc bị giới hạn tốc độ. Hãy thử lại sau.'
           : response.status === 403
             ? 'Dự án Google hiện không được cấp quyền gọi API này ở Free Tier. Kiểm tra trạng thái Free Tier trong AI Studio; ứng dụng không tự nâng cấp hoặc chuyển sang trả phí.'
-            : 'Gemini tạm thời không xử lý được yêu cầu. Vui lòng thử lại sau.'
+            : response.status === 404
+              ? 'Không tìm thấy model Gemini được cấu hình. Cần kiểm tra tên model trong Vercel Preview.'
+              : response.status === 400
+                ? 'Gemini không chấp nhận yêu cầu. Cần kiểm tra cấu hình model hoặc định dạng yêu cầu.'
+                : 'Gemini tạm thời không xử lý được yêu cầu. Vui lòng thử lại sau.'
       });
     }
 
