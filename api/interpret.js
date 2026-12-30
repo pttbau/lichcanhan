@@ -18,12 +18,10 @@ function normalize(value) {
 
 function requestedMonth(question) {
   const q = normalize(question);
-  const names = {mot:1,hai:2,ba:3,bon:4,tu:4,nam:5,sau:6,bay:7,bon:4,tam:8,chin:9,muoi:10,muoimot:11,muoihai:12};
-  let m = q.match(/thang\\s+(\\d{1,2})\\s*(?:\\/|nam\\s+)?\\s*(20\\d{2})?/);
-  if (!m) m = q.match(/thang\\s+(mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi|muoi mot|muoi hai)\\s*(?:nam\\s+(20\\d{2}))?/);
+  const m = q.match(/thang\s+(\d{1,2})\s*(?:\/|nam\s+)?\s*(20\d{2})?/);
   if (!m) return null;
-  const month = /^\\d+$/.test(m[1]) ? Number(m[1]) : names[m[1].replace(/\\s/g,'')];
-  const year = Number(m[2] || m[2] || 2027);
+  const month = Number(m[1]);
+  const year = Number(m[2] || 2027);
   return month >= 1 && month <= 12 ? {month, year} : null;
 }
 function formatCalendarDate(day) {
@@ -44,18 +42,18 @@ function validateCalendarDays(question, context) {
   const days = Array.isArray(context.calendar_days) ? context.calendar_days : [];
   const matching = days.filter(d => d && Number(d.m)===target.month && Number(d.y)===target.year);
   const expected = new Date(Date.UTC(target.year,target.month,0)).getUTCDate();
-  if (matching.length !== expected) return {ok:false, warning:`Dữ liệu calendar_days cho tháng ${String(target.month).padStart(2,'0')}/${target.year} chưa đầy đủ (có ${matching.length}/${expected} ngày). Không thể kết luận Trạch Nhật.`};
+  if (matching.length !== expected) return {ok:false, warning:'Dữ liệu calendar_days cho tháng ' + String(target.month).padStart(2,'0') + '/' + target.year + ' chưa đầy đủ (có ' + matching.length + '/' + expected + ' ngày). Không thể kết luận Trạch Nhật.'};
   const required = ['d','m','y','wd','ld','lm','canchiD','elemD','score','tierLbl','tags'];
   if (matching.some(d=>required.some(k=>d[k]===undefined || d[k]===null))) return {ok:false, warning:'Dữ liệu calendar_days còn thiếu trường ngày, âm lịch, Can Chi, ngũ hành hoặc điểm/nhãn. Không thể kết luận Trạch Nhật.'};
   return {ok:true,target,days:matching.sort((x,y)=>x.d-y.d)};
 }
 function renderTracNhatEvidence(result) {
-  const line = d => `- ${d.date} (${d.weekday}) · Âm lịch ${d.lunar} · ${d.canchi} · Ngũ hành ${d.element} · ${d.score}/100 — ${d.tier}. Lý do: ${(d.good[0] || 'Điểm và nhãn theo dữ liệu lịch').replace(/[. ]+$/,'')}. Khung giờ dữ liệu: ${d.hours || 'không có dữ liệu'}.`;
-  return '\\n\\n## Trạch Nhật — các ngày đối chiếu trực tiếp từ calendar_days\\n### 5 ngày có điểm phù hợp học tập/thi cử cao nhất\\n' +
-    result.recommended_dates.map(line).join('\\n') +
-    '\\n\\n### 3 ngày có điểm thấp nhất nên cân nhắc tránh\\n' +
-    result.avoid_dates.map(d=>`- ${d.date} (${d.weekday}) · Âm lịch ${d.lunar} · ${d.canchi} · Ngũ hành ${d.element} · ${d.score}/100 — ${d.tier}. Lưu ý: ${(d.avoid[0] || 'Điểm ngày thấp theo dữ liệu lịch').replace(/[. ]+$/,'')}.`).join('\\n') +
-    '\\n\\n*Lưu ý bản mệnh: dữ liệu lịch hiện không có lá số Bát Tự đã kiểm chứng; vì vậy không khẳng định ngày nào hợp/xung với Nhật chủ hoặc Dụng thần cá nhân.*';
+  const line = d => '- ' + d.date + ' (' + d.weekday + ') · Âm lịch ' + d.lunar + ' · ' + d.canchi + ' · Ngũ hành ' + d.element + ' · ' + d.score + '/100 — ' + d.tier + '. Lý do: ' + (d.good[0] || 'Điểm và nhãn theo dữ liệu lịch').replace(/[. ]+$/,'') + '. Khung giờ dữ liệu: ' + (d.hours || 'không có dữ liệu') + '.';
+  return '\n\n## Trạch Nhật — các ngày đối chiếu trực tiếp từ calendar_days\n### 5 ngày có điểm phù hợp học tập/thi cử cao nhất\n' +
+    result.recommended_dates.map(line).join('\n') +
+    '\n\n### 3 ngày có điểm thấp nhất nên cân nhắc tránh\n' +
+    result.avoid_dates.map(d=>'- ' + d.date + ' (' + d.weekday + ') · Âm lịch ' + d.lunar + ' · ' + d.canchi + ' · Ngũ hành ' + d.element + ' · ' + d.score + '/100 — ' + d.tier + '. Lưu ý: ' + (d.avoid[0] || 'Điểm ngày thấp theo dữ liệu lịch').replace(/[. ]+$/,'') + '.').join('\n') +
+    '\n\n*Lưu ý bản mệnh: dữ liệu lịch hiện không có lá số Bát Tự đã kiểm chứng; vì vậy không khẳng định ngày nào hợp/xung với Nhật chủ hoặc Dụng thần cá nhân.*';
 }
 
 function sample(deck, count) {
