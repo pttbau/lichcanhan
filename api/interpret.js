@@ -42,7 +42,8 @@ function validateCalendarDays(question, context) {
   const days = Array.isArray(context.calendar_days) ? context.calendar_days : [];
   const matching = days.filter(d => d && Number(d.m)===target.month && Number(d.y)===target.year);
   const expected = new Date(Date.UTC(target.year,target.month,0)).getUTCDate();
-  if (matching.length !== expected) return {ok:false, warning:'Dữ liệu calendar_days cho tháng ' + String(target.month).padStart(2,'0') + '/' + target.year + ' chưa đầy đủ (có ' + matching.length + '/' + expected + ' ngày). Không thể kết luận Trạch Nhật.'};
+  const uniqueDays = new Set(matching.map(d=>Number(d.d)));
+  if (matching.length !== expected || uniqueDays.size !== expected || Array.from({length:expected},(_,i)=>i+1).some(d=>!uniqueDays.has(d))) return {ok:false, warning:'Dữ liệu calendar_days cho tháng ' + String(target.month).padStart(2,'0') + '/' + target.year + ' chưa đầy đủ hoặc có ngày trùng (cần đủ ' + expected + ' ngày riêng biệt). Không thể kết luận Trạch Nhật.'};
   const required = ['d','m','y','wd','ld','lm','canchiD','elemD','score','tierLbl','tags'];
   if (matching.some(d=>required.some(k=>d[k]===undefined || d[k]===null))) return {ok:false, warning:'Dữ liệu calendar_days còn thiếu trường ngày, âm lịch, Can Chi, ngũ hành hoặc điểm/nhãn. Không thể kết luận Trạch Nhật.'};
   return {ok:true,target,days:matching.sort((x,y)=>x.d-y.d)};
