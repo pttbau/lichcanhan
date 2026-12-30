@@ -24,6 +24,17 @@ module.exports = async function handler(req, res) {
     birthPlace: typeof rawProfile.birthPlace === 'string' ? rawProfile.birthPlace.slice(0, 120) : '',
     name: typeof rawProfile.name === 'string' ? rawProfile.name.slice(0, 80) : ''
   };
+  const rawCalendarProfile = subject === 'self' && rawContext.calendarProfile && typeof rawContext.calendarProfile === 'object'
+    ? rawContext.calendarProfile : {};
+  const calendarProfile = {
+    gender: typeof rawCalendarProfile.gender === 'string' ? rawCalendarProfile.gender.slice(0, 20) : '',
+    birthYear: Number.isInteger(rawCalendarProfile.birthYear) ? rawCalendarProfile.birthYear : null,
+    zodiacYear: typeof rawCalendarProfile.zodiacYear === 'string' ? rawCalendarProfile.zodiacYear.slice(0, 40) : '',
+    dayMaster: typeof rawCalendarProfile.dayMaster === 'string' ? rawCalendarProfile.dayMaster.slice(0, 40) : '',
+    usefulElements: Array.isArray(rawCalendarProfile.usefulElements) ? rawCalendarProfile.usefulElements.filter(x => typeof x === 'string').slice(0, 5) : [],
+    favorableElements: Array.isArray(rawCalendarProfile.favorableElements) ? rawCalendarProfile.favorableElements.filter(x => typeof x === 'string').slice(0, 5) : [],
+    personalYear: Number.isInteger(rawCalendarProfile.personalYear) ? rawCalendarProfile.personalYear : null
+  };
   const rawInteraction = rawContext.interaction && typeof rawContext.interaction === 'object' ? rawContext.interaction : null;
   const interaction = rawInteraction && typeof rawInteraction.result === 'string'
     ? { method: String(rawInteraction.method || '').slice(0, 40), result: rawInteraction.result.slice(0, 1200) }
@@ -49,6 +60,8 @@ module.exports = async function handler(req, res) {
     'Các phương pháp được người dùng chọn: ' + (safeMethods.length ? safeMethods.join(', ') : 'Tự đề xuất phương pháp phù hợp'),
     'Nguồn dữ liệu: ' + (subject === 'other' ? 'Thông tin người khác chỉ dùng cho yêu cầu hiện tại; không giả định đây là hồ sơ của người hỏi.' : 'Hồ sơ cá nhân của người hỏi.'),
     'Dữ liệu sinh do người dùng cung cấp (có thể thiếu): ' + JSON.stringify(profile),
+    'Dữ liệu hồ sơ đã được lịch cá nhân tính/ghi nhận (chỉ dùng khi phân tích chính chủ; không tự suy diễn thêm): ' + (subject === 'self' ? JSON.stringify(calendarProfile) : 'Không áp dụng cho phân tích người khác.'),
+    'Nếu có dữ liệu hồ sơ lịch cá nhân, hãy dùng chúng làm bối cảnh thực tế thay vì tuyên bố hồ sơ trống. Các trường giờ sinh/nơi sinh trống vẫn phải được xem là chưa biết.',
     'Kết quả tương tác do ứng dụng tạo: ' + (interaction ? JSON.stringify(interaction) : 'Không có. Không tự bịa kết quả bốc bài hoặc gieo quẻ.'),
     'Câu hỏi: ' + question
   ].join('\n\n');
