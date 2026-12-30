@@ -290,8 +290,10 @@ module.exports = async function handler(req, res) {
     }
     const text = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('\n').trim();
     if (!text) return res.status(502).json({error:'Gemini không trả về nội dung. Hãy thử lại.'});
+    const finalText = tracNhatEvidence ? text + renderTracNhatEvidence(tracNhatEvidence) : text;
     return res.status(200).json({
-      text, model, methods:route.methods, reason:route.reason,
+      text:finalText, model, methods:route.methods, reason:route.reason,
+      ...(tracNhatEvidence || {}),
       interactiveMethods,
       interactionResults,
       interaction:interactionResults[0] || null
