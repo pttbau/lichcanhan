@@ -1891,8 +1891,16 @@
       const statusEl=$('analysisStatus'), historyEl=$('analysisHistory'), latestEl=$('analysisLatest'), flowEl=$('analysisFlow');
       if(!form) return;
       const profileFields=['profileName','profileBirthDate','profileBirthTime','profileBirthPlace'];
-      const CALENDAR_PROFILE={name:'Phạm Thu Trâm',birthDate:'2007-09-09',birthTime:'06:40',birthPlace:'Hải Phòng, Việt Nam',gender:'Nữ',birthYear:2007,zodiacYear:'Đinh Hợi',dayMaster:'Bính Hỏa',usefulElements:['Mộc'],favorableElements:['Hỏa'],personalYear:11};
+      const CALENDAR_PROFILE={name:'Phạm Thu Trâm',birthDate:'2007-09-09',birthTime:'06:40',birthPlace:'Hải Phòng, Việt Nam',gender:'Nữ',birthYear:2007,zodiacYear:'Đinh Hợi'};
       const state={phase:'idle',question:'',context:null,methods:[],pendingMethods:[],interactionResults:[],mode:null,currentIndex:0,ichingLines:[],coinDraft:[null,null,null],tarotPicked:[],busy:false};
+      function calendarDaysForQuestion(question){
+        const q=String(question||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d');
+        const m=q.match(/thang\\s+(\\d{1,2})\\s*(?:\\/|nam\\s+)?\\s*(20\\d{2})?/);
+        if(!m)return [];
+        const month=Number(m[1]),year=Number(m[2]||2027);
+        if(month<1||month>12)return [];
+        return DAYS.filter(day=>day.m===month&&day.y===year);
+      }
       const majorVi=['Kẻ Khờ','Nhà Ảo Thuật','Nữ Tư Tế','Hoàng Hậu','Hoàng Đế','Giáo Hoàng','Những Người Yêu','Cỗ Xe','Sức Mạnh','Ẩn Sĩ','Bánh Xe Số Phận','Công Lý','Người Treo Ngược','Cái Chết','Tiết Chế','Ác Quỷ','Tòa Tháp','Ngôi Sao','Mặt Trăng','Mặt Trời','Phán Xét','Thế Giới'];
       const majorNames=['The Fool','The Magician','The High Priestess','The Empress','The Emperor','The Hierophant','The Lovers','The Chariot','Strength','The Hermit','Wheel of Fortune','Justice','The Hanged Man','Death','Temperance','The Devil','The Tower','The Star','The Moon','The Sun','Judgement','The World'];
       const suits=['Wands','Cups','Swords','Pentacles'], suitVi={Wands:'Gậy',Cups:'Cốc',Swords:'Kiếm',Pentacles:'Tiền'};
@@ -2045,10 +2053,11 @@
         e.preventDefault();const question=questionEl.value.trim();if(!question||state.busy)return;resetFlow();state.question=question;
         const subject=document.querySelector('input[name="analysisSubject"]:checked').value;
         const profile=subject==='self'?readProfile():{name:$('otherName').value.trim(),birthDate:$('otherBirthDate').value,birthTime:$('otherBirthTime').value,birthPlace:$('otherBirthPlace').value.trim()};
-        state.context={subject,profile,calendarProfile:subject==='self'?CALENDAR_PROFILE:null};
+        state.context={subject,profile,calendarProfile:subject==='self'?CALENDAR_PROFILE:null,calendar_days:calendarDaysForQuestion(question)};
         setBusy(true,'Đang chọn phương pháp…');statusEl.textContent='BƯỚC 1 · Đang phân tích câu hỏi và chọn phương pháp…';
         try{const route=await postJSON({phase:'route',question,context:state.context});state.methods=route.methods||[];state.reason=route.reason||'';state.pendingMethods=route.interactiveMethods||[];
           setBusy(false);
+          if(route.missing_data_warning){state.phase='error';statusEl.textContent=route.missing_data_warning;flowEl.classList.remove('hidden');flowEl.innerHTML='<div class="analysis-choice p-3 text-sm ink-main">⚠ '+esc(route.missing_data_warning)+'</div>';return;}
           if(state.pendingMethods.length){state.phase='choice';showChoice();statusEl.textContent='Đã chọn phương pháp. Hãy chọn cách thực hiện Bước 2.'}
           else{state.interactionResults=[];flowEl.classList.remove('hidden');flowEl.innerHTML='<div class="analysis-choice p-3 text-sm ink-main">Không có phương pháp cần tương tác. Chuyển thẳng sang Bước 3.</div>';await runGemini()}
         }catch(err){statusEl.textContent=err.message||'Không thể chọn phương pháp.';setBusy(false)}
