@@ -192,7 +192,7 @@ module.exports = async function handler(req, res) {
     'HỒ SƠ NGƯỜI HỎI: ' + JSON.stringify(profile),
     'DỮ LIỆU HỒ SƠ LỊCH CÁ NHÂN (chỉ khi subject=self): ' + (subject === 'self' ? JSON.stringify(calendarProfile) : 'Không áp dụng.'),
     'CÂU HỎI: ' + question
-  ]
+  ].join('\n\n');
 
   try {
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
