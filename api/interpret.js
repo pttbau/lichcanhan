@@ -195,15 +195,24 @@ module.exports = async function handler(req, res) {
   ].join('\n\n');
 
   try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    const requestUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+    const requestOptions = {
       method: 'POST',
       headers: {'Content-Type':'application/json','x-goog-api-key':apiKey},
       body: JSON.stringify({
         contents: [{role:'user',parts:[{text:prompt}]}],
         generationConfig: {temperature:0.55,maxOutputTokens:1600}
       })
-    });
-    const data = await response.json().catch(() => ({}));
+    };
+    // Retry only transient Google overload/server errors; never switch model or paid tier.
+    let response;
+    let data = {};
+    for (let attempt = 0; attempt < 3; attempt++) {
+      response = await fetch(requestUrl, requestOptions);
+      data = await response.json().catch(() => ({}));
+      if (response.ok || ![500, 502, 503, 504].includes(response.status) || attempt === 2) break;
+      await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
+    }
     if (!response.ok) {
       const googleError = data && data.error ? data.error : {};
       const safeMessage = typeof googleError.message === 'string'
@@ -222,7 +231,9 @@ module.exports = async function handler(req, res) {
             ? 'Không tìm thấy model Gemini được cấu hình. Cần kiểm tra tên model trong Vercel Preview.'
             : response.status === 400
               ? 'Gemini không chấp nhận yêu cầu. Cần kiểm tra cấu hình model hoặc định dạng yêu cầu.'
-              : 'Gemini tạm thời không xử lý được yêu cầu. Vui lòng thử lại sau.'});
+              : response.status === 503
+                ? 'Model Gemini đang quá tải (503) dù hệ thống đã tự thử lại. Đây là lỗi tạm thời từ Google; hãy thử lại sau vài phút.'
+                : 'Gemini tạm thời gặp lỗi máy chủ. Vui lòng thử lại sau.'});
     }
     const text = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('\n').trim();
     if (!text) return res.status(502).json({error:'Gemini không trả về nội dung. Hãy thử lại.'});
