@@ -15,6 +15,19 @@ module.exports = async function handler(req, res) {
   const body = req.body || {};
   const question = typeof body.question === 'string' ? body.question.trim() : '';
   const methods = Array.isArray(body.methods) ? body.methods.slice(0, 5) : [];
+  const rawContext = body.context && typeof body.context === 'object' ? body.context : {};
+  const subject = rawContext.subject === 'other' ? 'other' : 'self';
+  const rawProfile = rawContext.profile && typeof rawContext.profile === 'object' ? rawContext.profile : {};
+  const profile = {
+    birthDate: typeof rawProfile.birthDate === 'string' ? rawProfile.birthDate.slice(0, 20) : '',
+    birthTime: typeof rawProfile.birthTime === 'string' ? rawProfile.birthTime.slice(0, 10) : '',
+    birthPlace: typeof rawProfile.birthPlace === 'string' ? rawProfile.birthPlace.slice(0, 120) : '',
+    name: typeof rawProfile.name === 'string' ? rawProfile.name.slice(0, 80) : ''
+  };
+  const rawInteraction = rawContext.interaction && typeof rawContext.interaction === 'object' ? rawContext.interaction : null;
+  const interaction = rawInteraction && typeof rawInteraction.result === 'string'
+    ? { method: String(rawInteraction.method || '').slice(0, 40), result: rawInteraction.result.slice(0, 1200) }
+    : null;
   const allowed = new Set([
     'Kinh Dịch', 'Trạch Nhật', 'Bát Tự', 'Tử Vi', 'Chiêm tinh phương Tây',
     'Tarot', 'Thần số học', 'Phong thủy', 'Lenormand'
@@ -29,11 +42,14 @@ module.exports = async function handler(req, res) {
   const prompt = [
     'Bạn là trợ lý giải thích các hệ thống biểu tượng và truyền thống huyền học theo hướng văn hóa, tham khảo và tự phản tỉnh.',
     'Không khẳng định bói toán là khoa học hoặc dự đoán chắc chắn tương lai.',
-    'Không tự tạo lá số, vị trí hành tinh, can chi, quẻ, hào động hay lá bài nếu người dùng chưa cung cấp kết quả tính toán/rút bài.',
+    'Không tự tạo lá số, vị trí hành tinh, can chi, quẻ, hào động hay lá bài. Chỉ diễn giải dữ liệu tương tác hoặc kết quả tính toán được cung cấp rõ ràng.',
     'Nếu thiếu dữ liệu để áp dụng một phương pháp, hãy nói rõ dữ liệu còn thiếu; không tự suy đoán.',
     'Không đưa lời khuyên quyết định thay người dùng về sức khỏe, pháp lý, tài chính, học tập hoặc an toàn. Với quyết định quan trọng, nhắc người dùng dựa trên dữ kiện thực tế.',
     'Trả lời bằng tiếng Việt, có tiêu đề ngắn, nêu cách hiểu, giới hạn và gợi ý câu hỏi phản tư.',
     'Các phương pháp được người dùng chọn: ' + (safeMethods.length ? safeMethods.join(', ') : 'Tự đề xuất phương pháp phù hợp'),
+    'Nguồn dữ liệu: ' + (subject === 'other' ? 'Thông tin người khác chỉ dùng cho yêu cầu hiện tại; không giả định đây là hồ sơ của người hỏi.' : 'Hồ sơ cá nhân của người hỏi.'),
+    'Dữ liệu sinh do người dùng cung cấp (có thể thiếu): ' + JSON.stringify(profile),
+    'Kết quả tương tác do ứng dụng tạo: ' + (interaction ? JSON.stringify(interaction) : 'Không có. Không tự bịa kết quả bốc bài hoặc gieo quẻ.'),
     'Câu hỏi: ' + question
   ].join('\n\n');
 
