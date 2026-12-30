@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E" />
   <title>Lịch 365 Ngày 2027 — Phạm Thu Trâm</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
   <style>
     /* Pastel Pink -> Warm Cream Dreamy Base */
     :root {
@@ -225,6 +228,68 @@
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
     }
+
+    /* Private analysis interaction UI */
+    .analysis-choice { background:linear-gradient(145deg,rgba(255,247,251,.96),rgba(255,250,241,.94)); border:1px solid rgba(236,194,211,.8); border-radius:18px; box-shadow:0 8px 24px rgba(190,120,150,.10); }
+    .analysis-action { border:1px solid rgba(229,174,198,.85); border-radius:14px; padding:12px 14px; font-weight:700; transition:.18s ease; background:rgba(255,255,255,.78); color:#75485f; }
+    .analysis-action:hover { transform:translateY(-1px); box-shadow:0 7px 16px rgba(210,130,165,.16); }
+    .analysis-action.primary { background:linear-gradient(135deg,#f472b6,#fb7185); color:white; border-color:transparent; }
+    .coin { width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:900;border:3px solid #d7a85f;background:radial-gradient(circle at 32% 28%,#fff5c9,#e9bd70 70%,#c58d42);color:#7b5124;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),0 4px 9px rgba(120,80,40,.16); }
+    .coin.tail { background:radial-gradient(circle at 32% 28%,#f7f1ff,#cbb7e9 70%,#9c80c4);border-color:#a78bc8;color:#604b82; }
+    .coin-row { display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px; }
+    .hex-line { display:flex;align-items:center;gap:8px;min-height:22px; }
+    .hex-stroke { display:flex;gap:8px;width:118px;justify-content:center; }
+    .hex-stroke span { display:block;height:8px;flex:1;border-radius:5px;background:#79566d; }
+    .hex-stroke.yin span:first-child,.hex-stroke.yin span:last-child { background:#d8a9bf; }
+    .hex-line.moving .hex-stroke span { background:#e05d94;box-shadow:0 0 0 2px rgba(224,93,148,.15); }
+    .hex-line.moving::after { content:'●';color:#e05d94;font-size:10px; }
+    .tarot-back { min-height:146px;border-radius:13px;border:2px solid #dba9c2;background:linear-gradient(145deg,#fff3f7,#f5e8f3);box-shadow:0 5px 13px rgba(140,85,115,.14);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden; }
+    .tarot-back:before { content:'✧';position:absolute;inset:7px;border:1px solid rgba(202,151,180,.7);border-radius:8px;display:grid;place-items:center;font-size:34px;color:#c17d9e; }
+    .tarot-card { width:116px;min-height:190px;border:2px solid #d8b4a0;border-radius:12px;padding:7px;background:linear-gradient(160deg,#fffdf7,#f9e9e9);box-shadow:0 6px 14px rgba(110,75,75,.13);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center; }
+    .tarot-art { width:100%;height:106px;border-radius:7px;background:radial-gradient(circle,#fff7dd,#f6dce8);display:grid;place-items:center;color:#a66b91;font-size:34px;border:1px solid #ecd2d9; }
+    .tarot-art svg { width:76px;height:82px; }
+    .tarot-card.tarot-reversed { transform:rotate(180deg); }
+    .tarot-card small { color:#896b78;font-size:9px;letter-spacing:.08em; }
+    .tarot-card strong { color:#593e50;font-size:11px;line-height:1.25; }
+    .soft-spinner { width:22px;height:22px;border:3px solid #f7cddd;border-top-color:#e05d94;border-radius:50%;animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media(prefers-reduced-motion:reduce){.soft-spinner{animation:none}}
+
+    /* Refined analysis result */
+    .analysis-result { display:grid; gap:16px; }
+    .analysis-question { color:#76576a; font-size:13px; line-height:1.65; padding:10px 13px; border-radius:13px; background:rgba(255,255,255,.58); border:1px solid rgba(236,194,211,.48); }
+    .analysis-meta { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+    .analysis-pill { display:inline-flex; align-items:center; gap:6px; border:1px solid rgba(224,170,194,.72); background:rgba(255,255,255,.78); color:#85516b; border-radius:999px; padding:6px 11px; font-size:11px; font-weight:750; }
+    .analysis-pill.soft { background:#fff3f6; }
+    .analysis-details { border:1px solid rgba(236,194,211,.55); background:rgba(255,255,255,.55); border-radius:13px; padding:10px 13px; color:#76576a; font-size:12px; }
+    .analysis-details summary { cursor:pointer; font-weight:700; color:#925a76; }
+    .analysis-details p { margin:8px 0 0; line-height:1.65; }
+    .analysis-verdict { position:relative; overflow:hidden; border:1px solid rgba(229,166,191,.68); border-left:4px solid #df6596; border-radius:14px; padding:17px 17px 16px; background:linear-gradient(120deg,rgba(255,235,243,.98),rgba(255,249,237,.97)); box-shadow:0 9px 24px rgba(194,116,150,.12); }
+    .analysis-verdict:after { content:'✦'; position:absolute; right:17px; top:10px; color:rgba(211,143,171,.35); font-size:36px; }
+    .analysis-verdict .eyebrow { color:#a45f7e; font-size:10px; font-weight:850; letter-spacing:.13em; }
+    .analysis-verdict .verdict-status { display:inline-flex; margin-top:8px; border-radius:999px; padding:6px 12px; background:rgba(255,255,255,.78); color:#8d3e62; border:1px solid rgba(224,155,184,.65); font-size:16px; font-weight:900; letter-spacing:.02em; }
+    .analysis-verdict .verdict-summary { margin-top:10px; max-width:850px; color:#624653; font-size:14px; line-height:1.75; }
+    .analysis-verdict .verdict-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+    .analysis-verdict .verdict-meta span { border-radius:999px; padding:5px 9px; background:rgba(255,255,255,.72); color:#805d6c; font-size:11px; font-weight:650; }
+    .analysis-section { border:1px solid rgba(236,194,211,.62); background:rgba(255,255,255,.72); border-radius:16px; padding:16px; box-shadow:0 5px 18px rgba(190,120,150,.07); }
+    .analysis-section-title { display:flex; align-items:center; gap:8px; color:#70485d; font-size:14px; font-weight:850; margin:0 0 10px; }
+    .analysis-section-title .section-icon { display:grid; place-items:center; width:27px; height:27px; border-radius:9px; background:#fff0f5; font-size:14px; }
+    .analysis-markdown { color:#594451; font-size:13px; line-height:1.8; overflow-wrap:anywhere; }
+    .analysis-markdown h1,.analysis-markdown h2,.analysis-markdown h3 { color:#75475f; font-weight:850; line-height:1.45; margin:17px 0 8px; }
+    .analysis-markdown h1 { font-size:17px; } .analysis-markdown h2 { font-size:15px; } .analysis-markdown h3 { font-size:13px; }
+    .analysis-markdown h1:first-child,.analysis-markdown h2:first-child,.analysis-markdown h3:first-child { margin-top:0; }
+    .analysis-markdown p { margin:0 0 12px; }
+    .analysis-markdown p:last-child { margin-bottom:0; }
+    .analysis-markdown strong { color:#8f4668; font-weight:850; }
+    .analysis-markdown ul,.analysis-markdown ol { padding-left:22px; margin:7px 0 14px; }
+    .analysis-markdown ul { list-style:disc; } .analysis-markdown ol { list-style:decimal; }
+    .analysis-markdown li { padding-left:3px; margin:5px 0; }
+    .analysis-markdown li::marker { color:#df78a2; }
+    .analysis-disclaimer { border-top:1px dashed rgba(207,166,184,.65); padding-top:10px; color:#9a8791; font-size:10px; line-height:1.65; }
+    .analysis-interaction { border:1px solid rgba(236,194,211,.55); border-radius:14px; background:rgba(255,255,255,.52); padding:12px; }
+    .analysis-interaction summary { cursor:pointer; color:#88566f; font-size:12px; font-weight:800; }
+    @media(max-width:640px){.analysis-verdict{padding:14px}.analysis-section{padding:13px}.analysis-markdown{font-size:12.5px}}
+
   </style>
 </head>
 <body class="antialiased m-0 p-0">
@@ -258,6 +323,8 @@
         <button data-tab="overview" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">🌈 Tổng Quan 12 Tháng</button>
         <button data-tab="top" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">🌟 Top Ngày Vàng & Ngày Kỵ</button>
         <button data-tab="guide" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">💎 Quy Tắc & Hợp Mệnh</button>
+        <button data-tab="analysis" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">🔮 Phân Tích & Hỏi Đáp</button>
+        <button data-tab="handbook" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">📖 Cẩm Nang & Câu Hỏi Mẫu</button>
         <span id="autoSaveBadge" class="ml-auto whitespace-nowrap text-xs px-2.5 py-1 rounded-full badge-great font-medium flex items-center gap-1 shrink-0" title="Mọi ghi chú, bộ lọc, ngày đang xem và câu hỏi đều được tự động lưu">✓ Tự động lưu</span>
       </nav>
     </header>
@@ -452,6 +519,83 @@
       </div>
     </section>
 
+    <section id="tab-analysis" class="hidden space-y-4">
+      <div class="glass-card p-4 sm:p-5 space-y-3">
+        <div><h2 class="text-lg font-bold ink-main">🔮 Không gian phân tích riêng</h2>
+          <p class="text-xs ink-muted mt-1">Đặt câu hỏi; hệ thống sẽ tự điều phối phương pháp và thực hiện các bước tương tác cần thiết. Kết quả được lưu riêng, không thay đổi dữ liệu Lịch Tháng.</p></div>
+        <div class="glass-sub p-3 text-xs ink-muted"><strong class="ink-main">Quy trình 3 bước:</strong> Hệ thống chọn 1–3 phương pháp; nếu có Kinh Dịch, Tarot hoặc Lenormand, bạn chọn tự thao tác hoặc để web mô phỏng, sau đó Gemini tổng hợp luận giải. Kết quả mang tính tham khảo và chiêm nghiệm, không phải dự đoán chắc chắn.</div>
+        <form id="analysisForm" class="space-y-3">
+
+        <div class="glass-sub p-3 space-y-3">
+          <div class="font-semibold ink-main text-sm">👤 Dữ liệu dùng cho lần phân tích</div>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <label class="flex items-center gap-2"><input type="radio" name="analysisSubject" value="self" checked> Hồ sơ cá nhân của tôi</label>
+            <label class="flex items-center gap-2"><input type="radio" name="analysisSubject" value="other"> Người khác (chỉ dùng lần này)</label>
+          </div>
+          <div id="selfProfileFields" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="text-xs ink-muted">Tên hiển thị<input id="profileName" maxlength="80" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Tên của bạn"></label>
+            <label class="text-xs ink-muted">Ngày sinh<input id="profileBirthDate" type="date" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Giờ sinh (nếu biết)<input id="profileBirthTime" type="time" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Nơi sinh<input id="profileBirthPlace" maxlength="120" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Tỉnh/thành phố, quốc gia"></label>
+            <p class="sm:col-span-2 text-xs ink-muted">Tự đồng bộ dữ liệu cá nhân đã có trong Lịch 2027 (tên, ngày sinh và thông tin mệnh đang dùng). Giờ sinh và nơi sinh chỉ được bổ sung nếu bạn cung cấp; hệ thống không tự đoán. Bạn có thể chỉnh sửa hồ sơ tại đây.</p>
+          </div>
+          <div id="otherProfileFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="text-xs ink-muted">Tên gọi (không bắt buộc)<input id="otherName" maxlength="80" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Có thể để trống"></label>
+            <label class="text-xs ink-muted">Ngày sinh<input id="otherBirthDate" type="date" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Giờ sinh (nếu biết)<input id="otherBirthTime" type="time" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main"></label>
+            <label class="text-xs ink-muted">Nơi sinh<input id="otherBirthPlace" maxlength="120" class="mt-1 w-full rounded-lg border border-pink-200 bg-white p-2 text-sm ink-main" placeholder="Tỉnh/thành phố, quốc gia"></label>
+            <p class="sm:col-span-2 text-xs ink-muted">Thông tin này chỉ được gửi cho yêu cầu hiện tại, không lưu thành hồ sơ. Hãy chỉ nhập thông tin khi được người đó đồng ý.</p>
+          </div>
+        </div>
+          <div><label for="analysisQuestion" class="block text-sm font-semibold ink-main mb-1">Câu hỏi cần phân tích</label>
+            <textarea id="analysisQuestion" rows="3" maxlength="2000" required class="w-full rounded-xl border border-pink-200 bg-white/90 p-3 text-sm ink-main focus:outline-none focus:ring-2 focus:ring-pink-300" placeholder="Ví dụ: Mình muốn cân nhắc thời điểm phù hợp để bắt đầu một dự án học tập..."></textarea>
+            <p id="analysisSuggestion" class="text-xs ink-muted mt-1">Gợi ý phương pháp sẽ xuất hiện khi bạn nhập câu hỏi.</p></div>
+          <div class="flex flex-wrap items-center gap-2"><button id="analysisSubmit" type="submit" class="qa-btn-primary rounded-xl px-4 py-2 text-sm font-bold">Phân tích bằng Gemini</button><span id="analysisStatus" class="text-xs ink-muted" role="status"></span></div>
+        </form>
+        <div id="analysisFlow" class="hidden space-y-3" aria-live="polite"></div>
+      </div>
+      <div id="analysisLatest" class="glass-card p-4 sm:p-5 hidden space-y-2"></div>
+      <div class="glass-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-bold ink-main">📚 Lịch sử phân tích</h3><p class="text-xs ink-muted">Lưu riêng trên trình duyệt này, độc lập với lịch sử Hỏi Nhanh.</p></div><button id="clearAnalysisHistory" type="button" class="text-xs rounded-lg border pill-idle px-2.5 py-1.5">Xóa lịch sử</button></div>
+        <div id="analysisHistory" class="space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+
+    <section id="tab-handbook" class="hidden space-y-4">
+      <div class="glass-card p-4 sm:p-6 space-y-3">
+        <div class="flex items-start justify-between gap-3"><div><span class="badge-good rounded-full px-2.5 py-1 text-xs font-semibold">CẨM NANG SỬ DỤNG</span><h2 class="text-xl sm:text-2xl font-bold ink-main mt-2">Chọn đúng phương pháp, đặt đúng câu hỏi</h2><p class="text-sm ink-muted mt-1">Tổng quan 9 phương pháp, phạm vi thời gian, thông tin cần chuẩn bị và câu hỏi mẫu có thể sao chép.</p></div><span class="text-4xl">📖</span></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2"><div class="glass-sub p-3"><b class="text-lg ink-main">09</b><p class="text-xs ink-muted">Phương pháp</p></div><div class="glass-sub p-3"><b class="text-lg ink-main">Mẫu câu</b><p class="text-xs ink-muted">Có thể sao chép</p></div><div class="glass-sub p-3"><b class="text-lg ink-main">Thời gian</b><p class="text-xs ink-muted">Gợi ý phạm vi hỏi</p></div><div class="glass-sub p-3"><b class="text-lg ink-main">Thao tác</b><p class="text-xs ink-muted">Thủ công / mô phỏng</p></div></div>
+        <div class="glass-sub p-3 text-xs ink-muted leading-relaxed"><b class="ink-main">Cách dùng:</b> Chọn phương pháp theo mục tiêu, nêu rõ khoảng thời gian và điều muốn tìm hiểu. Nếu bạn gọi tên một phương pháp, hệ thống cần ưu tiên phương pháp đó thay vì tự đổi sang phương pháp khác.</div>
+      </div>
+      <div class="glass-card p-4 sm:p-5 space-y-3"><div><h3 class="font-bold ink-main">1. Bảng tổng quan 9 phương pháp</h3><p class="text-xs ink-muted mt-1">Thời gian là phạm vi gợi ý để đặt câu hỏi, không phải cam kết dự đoán.</p></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[680px] text-xs text-left"><thead><tr class="border-b border-pink-200"><th class="py-2 pr-3">Phương pháp</th><th class="py-2 pr-3">Phù hợp với</th><th class="py-2 pr-3">Thời gian gợi ý</th><th class="py-2">Tương tác</th></tr></thead><tbody class="ink-muted">
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Trạch Nhật</td><td>Chọn ngày, giờ thực hiện việc</td><td>Ngày – tuần – tháng</td><td>Không</td></tr>
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Bát Tự</td><td>Bản mệnh, đại vận, lưu niên</td><td>Nhiều năm – năm – tháng</td><td>Không</td></tr>
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Tử Vi</td><td>Các phương diện cuộc sống, vận hạn</td><td>Dài hạn – 10 năm – năm</td><td>Không</td></tr>
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Chiêm tinh phương Tây</td><td>Bản đồ sao, chủ đề phát triển, chu kỳ</td><td>Tuần – tháng – năm</td><td>Không</td></tr>
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Thần số học</td><td>Chỉ số và chu kỳ cá nhân</td><td>Tháng – năm – chu kỳ</td><td>Không</td></tr>
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Phong thủy</td><td>Nhà ở, bàn học, không gian làm việc</td><td>Hiện tại – khi đổi không gian</td><td>Cần dữ liệu không gian</td></tr>
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Tarot</td><td>Lựa chọn, trở ngại, góc nhìn, lời khuyên</td><td>Vài tuần – khoảng 3 tháng</td><td>Chọn và lật bài</td></tr>
+          <tr class="border-b border-pink-100"><td class="py-2 pr-3 font-semibold ink-main">Lenormand</td><td>Tình huống và các yếu tố liên quan</td><td>Vài ngày – vài tháng</td><td>Chọn và lật bài</td></tr>
+          <tr><td class="py-2 pr-3 font-semibold ink-main">Kinh Dịch</td><td>Một quyết định, tình thế, hướng hành động</td><td>Một tình huống cụ thể</td><td>Tự gieo 6 lượt</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="glass-card p-4 sm:p-5 space-y-3"><h3 class="font-bold ink-main">2. Chi tiết & câu hỏi mẫu</h3><p class="text-xs ink-muted">Mở từng phương pháp để xem cách dùng, thông tin cần chuẩn bị và sao chép câu hỏi.</p>
+        <details class="glass-sub p-3 sm:p-4" open><summary class="cursor-pointer font-bold ink-main">📅 Trạch Nhật – Chọn ngày, giờ</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Chọn ngày thi, phỏng vấn, thuyết trình, bắt đầu dự án, chuyển nhà hoặc thực hiện việc có thời điểm cụ thể.</p><p><b class="ink-main">Thời gian:</b> Một ngày, một tuần hoặc một tháng. Cần nêu rõ khoảng ngày và mục đích.</p><p><b class="ink-main">Cần chuẩn bị:</b> Khoảng ngày muốn chọn và công việc cụ thể; dữ liệu lịch phải có đầy đủ trên website.</p><p class="rounded-lg bg-white/70 p-3">“Trong tháng 1/2027, hãy tìm 3–5 ngày phù hợp để tôi thi học kỳ và 2–3 ngày nên cân nhắc tránh. Nêu ngày dương, thứ, ngày âm, Can Chi, điểm và lý do theo đúng dữ liệu lịch có sẵn. Nếu thiếu dữ liệu, hãy báo rõ, không tự tạo thông tin.”</p><button data-copy-guide="trachnhat" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">🧭 Bát Tự – Bản mệnh và vận trình</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Cấu trúc bản mệnh, đại vận, lưu niên và chủ đề phát triển cá nhân.</p><p><b class="ink-main">Thời gian:</b> Tổng quan, nhiều năm, từng năm hoặc tháng nếu có đủ dữ liệu.</p><p><b class="ink-main">Cần chuẩn bị:</b> Ngày, giờ, nơi sinh; xác định rõ lịch âm hay dương.</p><p class="rounded-lg bg-white/70 p-3">“Hãy phân tích Bát Tự của tôi, giải thích cách lập tứ trụ và căn cứ xác định các yếu tố chính. Tập trung vào đặc điểm bản mệnh, điểm mạnh, điều cần rèn luyện và định hướng học tập trong năm 2027. Không tự suy đoán Dụng thần nếu chưa đủ căn cứ.”</p><button data-copy-guide="battu" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">🌌 Tử Vi – Lá số và các giai đoạn</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Học tập, sự nghiệp, tài chính, gia đình, quan hệ và vận hạn theo lá số.</p><p><b class="ink-main">Thời gian:</b> Tổng quan, đại vận, một năm; xem theo tháng khi có dữ liệu lưu nguyệt.</p><p><b class="ink-main">Cần chuẩn bị:</b> Ngày, giờ sinh, giới tính và nơi sinh nếu công cụ lập lá số yêu cầu.</p><p class="rounded-lg bg-white/70 p-3">“Hãy luận giải lá số Tử Vi của tôi trong năm 2027, tập trung vào học tập, phát triển bản thân và định hướng nghề nghiệp. Chia theo từng quý, chỉ rõ cung, sao hoặc yếu tố làm căn cứ; phân biệt dữ liệu lá số với phần diễn giải.”</p><button data-copy-guide="tửvi" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">♈ Chiêm tinh phương Tây – Bản đồ sao và chu kỳ</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Bản đồ sao, phong cách học tập, định hướng nghề nghiệp, quan hệ và chu kỳ chiêm tinh.</p><p><b class="ink-main">Thời gian:</b> Vài tuần, vài tháng hoặc một năm.</p><p><b class="ink-main">Cần chuẩn bị:</b> Ngày, giờ, nơi sinh chính xác; ghi rõ hệ hoàng đạo/hệ nhà nếu có lựa chọn.</p><p class="rounded-lg bg-white/70 p-3">“Hãy phân tích bản đồ sao cá nhân của tôi, tập trung vào phong cách học tập, điểm mạnh, cách giao tiếp và định hướng nghề nghiệp. Sau đó xem các dịch chuyển chiêm tinh trong năm 2027, nêu rõ mốc thời gian và góc chiếu được sử dụng.”</p><button data-copy-guide="astrology" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">🔢 Thần số học – Chỉ số và chu kỳ cá nhân</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Chỉ số theo ngày sinh, chu kỳ năm/tháng và mục tiêu phát triển.</p><p><b class="ink-main">Thời gian:</b> Một tháng, một năm hoặc chu kỳ dài hơn.</p><p><b class="ink-main">Cần chuẩn bị:</b> Ngày sinh; nếu dùng chỉ số tên, cần tên đầy đủ và công thức quy đổi.</p><p class="rounded-lg bg-white/70 p-3">“Hãy phân tích Thần số học của tôi trong năm 2027. Trình bày công thức và cách tính từng chỉ số, giải thích chủ đề năm, rồi gợi ý mục tiêu học tập, kỹ năng và thói quen nên ưu tiên. Không khẳng định chỉ số quyết định tương lai.”</p><button data-copy-guide="numerology" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">🏡 Phong thủy – Không gian sống và học tập</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Bố trí bàn học, phòng ngủ, góc làm việc, nhà ở hoặc xem xét môi trường khi chuyển nơi ở.</p><p><b class="ink-main">Thời gian:</b> Hiện trạng không gian hoặc lúc thay đổi/chuyển nhà.</p><p><b class="ink-main">Cần chuẩn bị:</b> Sơ đồ, hướng la bàn, vị trí cửa và bàn học; ảnh hoặc mô tả không gian.</p><p class="rounded-lg bg-white/70 p-3">“Hãy đánh giá bố trí góc học tập hiện tại của tôi theo nguyên tắc phong thủy mà bạn sử dụng. Tôi sẽ cung cấp hướng bàn, cửa và sơ đồ phòng. Hãy nêu điểm hợp lý, điểm có thể điều chỉnh và ưu tiên sự tiện dụng, ánh sáng, thông thoáng.”</p><button data-copy-guide="fengshui" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">🃏 Tarot – Tình huống, lựa chọn và lời khuyên</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Nhìn nhận tình huống, cân nhắc lựa chọn, trở ngại, nguồn lực và điều có thể chủ động cải thiện.</p><p><b class="ink-main">Thời gian:</b> Vài tuần đến khoảng 3 tháng.</p><p><b class="ink-main">Cần chuẩn bị:</b> Câu hỏi rõ và trải bài mong muốn. Chọn thủ công để tự chọn/lật; mô phỏng phải được ghi nhãn rõ.</p><p class="rounded-lg bg-white/70 p-3">“Tôi muốn xem Tarot về việc học tập trong 3 tháng tới. Dùng trải bài 5 lá để xem tình hình hiện tại, điểm mạnh, trở ngại, điều cần cải thiện và lời khuyên. Hãy để tôi tự chọn và lật từng lá bài.”</p><button data-copy-guide="tarot" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">🌿 Lenormand – Diễn biến tình huống</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Xem xét kế hoạch hoặc tình huống cụ thể qua tổ hợp biểu tượng và mối liên hệ giữa các lá.</p><p><b class="ink-main">Thời gian:</b> Vài ngày đến vài tháng; nên giới hạn một chủ đề.</p><p><b class="ink-main">Cần chuẩn bị:</b> Câu hỏi cụ thể và số lá/trải bài; tự chọn/lật hoặc mô phỏng.</p><p class="rounded-lg bg-white/70 p-3">“Tôi muốn xem Lenormand về kế hoạch tìm cơ hội thực tập trong 2 tháng tới. Dùng trải bài 5 lá để phân tích tình huống, yếu tố hỗ trợ, trở ngại và điều cần chủ động. Hãy để tôi tự chọn và lật bài.”</p><button data-copy-guide="lenormand" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+        <details class="glass-sub p-3 sm:p-4"><summary class="cursor-pointer font-bold ink-main">☯ Kinh Dịch – Tình thế và quyết định</summary><div class="pt-3 space-y-2 text-xs ink-muted"><p><b class="ink-main">Phù hợp:</b> Một quyết định, kế hoạch đang biến động hoặc tình huống cần cân nhắc nên tiến hành, điều chỉnh hay chờ.</p><p><b class="ink-main">Thời gian:</b> Một tình huống có phạm vi xác định; tránh hỏi chung toàn bộ tương lai.</p><p><b class="ink-main">Cần chuẩn bị:</b> Câu hỏi tập trung. Chọn thủ công để tự gieo 6 lượt liên tiếp.</p><p class="rounded-lg bg-white/70 p-3">“Tôi muốn dùng Kinh Dịch để xem xét kế hoạch học tập và ôn thi trong tháng 1/2027. Tôi nên chú ý điều gì và cần điều chỉnh cách chuẩn bị ra sao? Hãy hướng dẫn tôi tự gieo 6 lượt, sau đó trình bày cách lập quẻ và luận giải.”</p><button data-copy-guide="iching" class="analysis-action text-xs">📋 Sao chép câu hỏi mẫu</button></div></details>
+      </div>
+      <div class="glass-card p-4 sm:p-5 space-y-3"><h3 class="font-bold ink-main">3. Công thức đặt câu hỏi</h3><p class="text-xs ink-muted">Một câu hỏi tốt nên có đủ 4 thành phần:</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><div class="glass-sub p-3"><b class="text-sm ink-main">① Chủ đề</b><p class="text-xs ink-muted mt-1">Học tập, công việc, quyết định hay không gian sống?</p></div><div class="glass-sub p-3"><b class="text-sm ink-main">② Thời gian</b><p class="text-xs ink-muted mt-1">Tháng 1/2027, 3 tháng tới hay cả năm 2027?</p></div><div class="glass-sub p-3"><b class="text-sm ink-main">③ Điều muốn tìm hiểu</b><p class="text-xs ink-muted mt-1">Cơ hội, trở ngại, lựa chọn, thời điểm hay lời khuyên?</p></div><div class="glass-sub p-3"><b class="text-sm ink-main">④ Phương pháp & thao tác</b><p class="text-xs ink-muted mt-1">Ghi tên phương pháp; nêu tự thao tác hay mô phỏng.</p></div></div><div class="glass-sub p-3 text-xs ink-muted"><b class="ink-main">Mẫu chung:</b> “Tôi muốn [phương pháp] xem về [chủ đề] trong [thời gian]. Hãy tập trung vào [khía cạnh]. Tôi muốn [tự thao tác / mô phỏng / để hệ thống đề xuất].”</div></div>
+      <div class="glass-card p-4 sm:p-5 space-y-3"><h3 class="font-bold ink-main">4. Cách vận hành</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-2"><div class="glass-sub p-3"><b class="text-sm ink-main">🖐️ Thủ công</b><p class="text-xs ink-muted mt-1">Tự chọn/lật Tarot, Lenormand hoặc tự gieo 6 lượt Kinh Dịch. Hoàn tất tất cả phương pháp tương tác trước khi gửi phân tích.</p></div><div class="glass-sub p-3"><b class="text-sm ink-main">⚡ Mô phỏng tự động</b><p class="text-xs ink-muted mt-1">Hệ thống mô phỏng thao tác, ghi rõ đây là kết quả mô phỏng rồi chuyển sang luận giải.</p></div><div class="glass-sub p-3"><b class="text-sm ink-main">🧠 Tự chọn phương pháp</b><p class="text-xs ink-muted mt-1">Nếu không chỉ định, hệ thống đề xuất 1–3 phương pháp phù hợp với câu hỏi.</p></div></div><div class="glass-sub p-3 text-xs ink-muted"><b class="ink-main">Quy tắc ưu tiên:</b> “Tôi muốn xem Tarot”, “Chỉ dùng Kinh Dịch” hoặc “Kết hợp Tarot và Tử Vi” phải được hiểu đúng theo yêu cầu. Nếu thiếu dữ liệu, hệ thống cần báo thiếu hoặc hỏi bổ sung, không tự bịa kết quả.</div></div>
+      <div class="glass-card p-4 sm:p-5 space-y-2"><h3 class="font-bold ink-main">5. Lưu ý khi đọc kết quả</h3><ul class="list-disc pl-5 text-xs ink-muted space-y-1.5"><li>Các phương pháp này mang tính tham khảo văn hóa, biểu tượng hoặc chiêm nghiệm; không phải công cụ dự báo chắc chắn.</li><li>Không dùng kết quả thay thế tư vấn y tế, pháp lý, tài chính hoặc quyết định quan trọng dựa trên bằng chứng.</li><li>Phân biệt dữ liệu tính được/người dùng thao tác với phần diễn giải của Gemini.</li><li>Nếu dữ liệu lịch hoặc đầu vào không đủ, website phải báo rõ và không tự tạo dữ liệu.</li><li>Câu hỏi càng cụ thể về chủ đề, thời gian và mục tiêu thì phần luận giải càng dễ tập trung.</li></ul></div>
+    </section>
     <footer class="text-center text-xs ink-muted pb-3">
       🌸 Lịch cá nhân 2027 được tạo riêng cho Phạm Thu Trâm • Lịch âm tính theo chuẩn thiên văn Việt Nam (UTC+7) • Mang tính tham khảo định hướng, kết quả thực tế phụ thuộc vào sự lựa chọn và rèn luyện của bạn.
     </footer>
@@ -803,7 +947,7 @@
       qaQuery: ''
     };
 
-    const VALID_TABS = new Set(['calendar', 'overview', 'top', 'guide']);
+    const VALID_TABS = new Set(['calendar', 'overview', 'top', 'guide', 'analysis']);
     const VALID_TIERS = new Set(['all', 'great', 'good', 'neutral', 'caution']);
     const VALID_ACTS = new Set(['all', ...Object.keys(ACT_LABELS)]);
 
@@ -1322,7 +1466,7 @@
         const active = btn.dataset.tab === state.tab;
         btn.className = `tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border ${active ? 'pill-active' : 'pill-idle'}`;
       });
-      ['calendar','overview','top','guide'].forEach(id => {
+      ['calendar','overview','top','guide','analysis','handbook'].forEach(id => {
         document.getElementById(`tab-${id}`).classList.toggle('hidden', state.tab !== id);
       });
       if (state.tab === 'overview') renderOverview();
@@ -1775,5 +1919,223 @@
     renderCalendar();
     updateAutoSaveUI(storageOk ? 'saved' : 'error');
   </script>
+
+  <script>
+    (function initAnalysisModule() {
+      const KEY='ptt_2027_analysis_history_v1', PROFILE_KEY='ptt_2027_personal_profile_v1';
+      const $=id=>document.getElementById(id);
+      const questionEl=$('analysisQuestion'), suggestionEl=$('analysisSuggestion'), form=$('analysisForm');
+      const statusEl=$('analysisStatus'), historyEl=$('analysisHistory'), latestEl=$('analysisLatest'), flowEl=$('analysisFlow');
+      if(!form) return;
+      const profileFields=['profileName','profileBirthDate','profileBirthTime','profileBirthPlace'];
+      const CALENDAR_PROFILE={name:'Phạm Thu Trâm',birthDate:'2007-09-09',birthTime:'06:40',birthPlace:'Hải Phòng, Việt Nam',gender:'Nữ',birthYear:2007,zodiacYear:'Đinh Hợi'};
+      const state={phase:'idle',question:'',context:null,methods:[],pendingMethods:[],interactionResults:[],mode:null,currentIndex:0,ichingLines:[],coinDraft:[null,null,null],tarotPicked:[],busy:false};
+      function calendarDaysForQuestion(question){
+        const q=String(question||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+        const m=q.match(/thang\s+(\d{1,2})\s*(?:\/|nam\s+)?\s*(20\d{2})?/);
+        if(!m)return [];
+        const month=Number(m[1]),year=Number(m[2]||2027);
+        if(month<1||month>12)return [];
+        return DAYS.filter(day=>day.m===month&&day.y===year);
+      }
+      const majorVi=['Kẻ Khờ','Nhà Ảo Thuật','Nữ Tư Tế','Hoàng Hậu','Hoàng Đế','Giáo Hoàng','Những Người Yêu','Cỗ Xe','Sức Mạnh','Ẩn Sĩ','Bánh Xe Số Phận','Công Lý','Người Treo Ngược','Cái Chết','Tiết Chế','Ác Quỷ','Tòa Tháp','Ngôi Sao','Mặt Trăng','Mặt Trời','Phán Xét','Thế Giới'];
+      const majorNames=['The Fool','The Magician','The High Priestess','The Empress','The Emperor','The Hierophant','The Lovers','The Chariot','Strength','The Hermit','Wheel of Fortune','Justice','The Hanged Man','Death','Temperance','The Devil','The Tower','The Star','The Moon','The Sun','Judgement','The World'];
+      const suits=['Wands','Cups','Swords','Pentacles'], suitVi={Wands:'Gậy',Cups:'Cốc',Swords:'Kiếm',Pentacles:'Tiền'};
+      const rank=['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+      const rankVi=['Át','Hai','Ba','Bốn','Năm','Sáu','Bảy','Tám','Chín','Mười','Tiểu Đồng','Hiệp Sĩ','Hoàng Hậu','Hoàng Đế'];
+      const symbols={Wands:'✦',Cups:'♡',Swords:'⚔',Pentacles:'✧'};
+      const tarotDeck=[...majorNames.map((name,i)=>({name,vi:majorVi[i],symbol:['☼','✦','☾','♕','♔','✥','♡','✧','♌','☽','☸','⚖','♙','♧','⚗','♆','⚡','☆','☾','☀','✺','∞'][i],index:i+0})),...suits.flatMap(s=>rank.map((r,i)=>({name:r+' of '+s,vi:rankVi[i]+' '+suitVi[s],symbol:symbols[s],index:i+1,suit:s})))];
+      const lenormand=['Rider','Clover','Ship','House','Tree','Clouds','Snake','Coffin','Bouquet','Scythe','Whip','Birds','Child','Fox','Bear','Stars','Stork','Dog','Tower','Garden','Mountain','Crossroads','Mice','Heart','Ring','Book','Letter','Man','Woman','Lily','Sun','Moon','Key','Fish','Anchor','Cross'];
+      const lenormandVi=['Kỵ Sĩ','Cỏ Ba Lá','Con Tàu','Ngôi Nhà','Cây','Mây','Con Rắn','Quan Tài','Bó Hoa','Lưỡi Hái','Roi','Chim','Đứa Trẻ','Cáo','Gấu','Những Vì Sao','Cò','Chó','Tòa Tháp','Khu Vườn','Ngọn Núi','Ngã Rẽ','Chuột','Trái Tim','Chiếc Nhẫn','Cuốn Sách','Lá Thư','Người Đàn Ông','Người Phụ Nữ','Hoa Huệ','Mặt Trời','Mặt Trăng','Chìa Khóa','Cá','Mỏ Neo','Thập Giá'];
+      const hexNames={
+        '111111':'Càn vi Thiên','000000':'Khôn vi Địa','010001':'Thủy Lôi Truân','100010':'Sơn Thủy Mông','010111':'Thủy Thiên Nhu','111010':'Thiên Thủy Tụng','000010':'Địa Thủy Sư','010000':'Thủy Địa Tỷ',
+        '110111':'Phong Thiên Tiểu Súc','111011':'Thiên Trạch Lý','000111':'Địa Thiên Thái','111000':'Thiên Địa Bĩ','111101':'Thiên Hỏa Đồng Nhân','101111':'Hỏa Thiên Đại Hữu','000100':'Địa Sơn Khiêm','001000':'Lôi Địa Dự',
+        '011001':'Trạch Lôi Tùy','100110':'Sơn Phong Cổ','000011':'Địa Trạch Lâm','110000':'Phong Địa Quan','101001':'Hỏa Lôi Phệ Hạp','100101':'Sơn Hỏa Bí','100000':'Sơn Địa Bác','000001':'Địa Lôi Phục',
+        '111001':'Thiên Lôi Vô Vọng','100111':'Sơn Thiên Đại Súc','100001':'Sơn Lôi Di','011110':'Trạch Phong Đại Quá','010010':'Khảm vi Thủy','101101':'Ly vi Hỏa','011100':'Trạch Sơn Hàm','001110':'Lôi Phong Hằng',
+        '111100':'Thiên Sơn Độn','001111':'Lôi Thiên Đại Tráng','101000':'Hỏa Địa Tấn','000101':'Địa Hỏa Minh Di','110101':'Phong Hỏa Gia Nhân','101011':'Hỏa Trạch Khuê','010100':'Thủy Sơn Kiển','001010':'Lôi Thủy Giải',
+        '100011':'Sơn Trạch Tổn','110001':'Phong Lôi Ích','011111':'Trạch Thiên Quải','111110':'Thiên Phong Cấu','011000':'Trạch Địa Tụy','000110':'Địa Phong Thăng','011010':'Trạch Thủy Khốn','010110':'Thủy Phong Tỉnh',
+        '011101':'Trạch Hỏa Cách','101110':'Hỏa Phong Đỉnh','001001':'Chấn vi Lôi','100100':'Cấn vi Sơn','110100':'Phong Sơn Tiệm','001011':'Lôi Trạch Quy Muội','001101':'Lôi Hỏa Phong','101100':'Hỏa Sơn Lữ',
+        '110110':'Tốn vi Phong','011011':'Đoài vi Trạch','110010':'Phong Thủy Hoán','010011':'Thủy Trạch Tiết','110011':'Phong Trạch Trung Phu','001100':'Lôi Sơn Tiểu Quá','010101':'Thủy Hỏa Ký Tế','101010':'Hỏa Thủy Vị Tế'
+      };
+      const trigram={'111':'Càn','110':'Đoài','101':'Ly','100':'Chấn','011':'Tốn','010':'Khảm','001':'Cấn','000':'Khôn'};
+      function readProfile(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}')||{}}catch{return{}}}
+      function saveProfile(){const p={};profileFields.forEach(id=>p[id.replace('profile','').replace(/^./,c=>c.toLowerCase())]=$(id).value.trim());localStorage.setItem(PROFILE_KEY,JSON.stringify(p))}
+      const saved=readProfile(), initial={...CALENDAR_PROFILE};Object.keys(saved).forEach(k=>{if(typeof saved[k]==='string'&&saved[k].trim())initial[k]=saved[k]});
+      profileFields.forEach(id=>{const k=id.replace('profile','').replace(/^./,c=>c.toLowerCase());if(initial[k])$(id).value=initial[k]});
+      localStorage.setItem(PROFILE_KEY,JSON.stringify({name:initial.name||'',birthDate:initial.birthDate||'',birthTime:initial.birthTime||'06:40',birthPlace:initial.birthPlace||'Hải Phòng, Việt Nam'}));
+      profileFields.forEach(id=>$(id).addEventListener('change',saveProfile));
+      document.querySelectorAll('input[name="analysisSubject"]').forEach(r=>r.addEventListener('change',()=>{const other=document.querySelector('input[name="analysisSubject"]:checked').value==='other';$('selfProfileFields').classList.toggle('hidden',other);$('otherProfileFields').classList.toggle('hidden',!other)}));
+      function read(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch{return[]}}
+      function write(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch{statusEl.textContent='Không đủ bộ nhớ để lưu lịch sử.'}}
+      function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}
+      function shufflePick(arr,n){const c=arr.slice();for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c.slice(0,n)}
+      function makeIChing(lines,mode){
+        const bits=lines.map(x=>x.total===7||x.total===9?'1':'0').join('');
+        const changed=lines.map(x=>(x.total===6||x.total===9)?(x.total===9?'0':'1'):(x.total===7?'1':'0')).join('');
+        const upper=bits.slice(3),lower=bits.slice(0,3),cu=changed.slice(3),cl=changed.slice(0,3);
+        const name=hexNames[bits.split('').reverse().join('')]||('Quẻ '+(trigram[upper]||'')+' trên '+(trigram[lower]||''));
+        const changedName=hexNames[changed.split('').reverse().join('')]||('Quẻ '+(trigram[cu]||'')+' trên '+(trigram[cl]||''));
+        const tossNames=v=>v===1?'Ngửa':'Sấp';
+        const result=lines.map((x,i)=>'Hào '+(i+1)+': '+x.tosses.map(tossNames).join(' – ')+'; tổng '+x.total+' ('+x.label+')').join('\n')+'\nQuẻ chủ: '+name+'\nQuẻ biến: '+changedName;
+        return {method:'Kinh Dịch',mode,lines,hexagram:{bits,name,upper:trigram[upper],lower:trigram[lower]},changedHexagram:{bits:changed,name:changedName,upper:trigram[cu],lower:trigram[cl]},result};
+      }
+      function randomIChing(mode){const lines=Array.from({length:6},()=>{const tosses=Array.from({length:3},()=>Math.random()<.5?0:1);const total=tosses.reduce((s,v)=>s+(v?3:2),0);return{tosses,total,label:({6:'Lão âm · hào động',7:'Thiếu dương',8:'Thiếu âm',9:'Lão dương · hào động'})[total]}});return makeIChing(lines,mode)}
+      function randomTarot(mode){const cards=shufflePick(tarotDeck,3).map((c,i)=>({...c,position:['Bối cảnh hiện tại','Điều cần chú ý','Gợi ý hướng đi'][i],orientation:Math.random()<.25?'Reversed':'Upright'}));return{method:'Tarot',mode,cards,result:cards.map((c,i)=>'Vị trí '+(i+1)+' · '+c.position+': '+c.name+' ('+c.vi+') · '+c.orientation).join('\n')}}
+      function randomLenormand(mode){const ids=shufflePick(lenormand.map((x,i)=>i),3);const cards=ids.map((i,n)=>({name:lenormand[i],vi:lenormandVi[i],number:i+1,position:['Tình hình hiện tại','Diễn biến gần','Xu hướng'][n]}));return{method:'Lenormand',mode,cards,result:cards.map((c,i)=>(i+1)+'. '+c.position+': '+c.name+' ('+c.vi+')').join('\n')}}
+      function tarotVisual(cards){return '<div class="flex flex-wrap justify-center gap-2">'+cards.map((c,i)=>'<div class="tarot-card '+(c.orientation==='Reversed'?'tarot-reversed':'')+'"><small>'+esc(String(c.index+1).padStart(2,'0'))+' · '+esc(c.orientation==='Reversed'?'REVERSED':'UPRIGHT')+'</small><div class="tarot-art"><svg viewBox="0 0 80 90" aria-hidden="true"><circle cx="40" cy="45" r="28" fill="none" stroke="#c58aa8" stroke-width="1.5"/><circle cx="40" cy="45" r="27" fill="#f9e6ed" stroke="#ad7595" stroke-width="1.2"/><text x="40" y="55" text-anchor="middle" font-size="31" fill="#a66b91">'+esc(c.symbol||'✧')+'</text></svg></div><strong>'+esc(c.name)+'<br>'+esc(c.vi)+'</strong><small>'+esc(c.position||'')+'</small></div>').join('')+'</div>'}
+      function interactionVisual(item){
+        if(item.method==='Tarot')return tarotVisual(item.cards||[]);
+        if(item.method==='Kinh Dịch'){
+          const draw=(hex,lines,label)=>'<div class="glass-sub p-3"><div class="font-bold text-sm ink-main mb-2">'+label+' · '+esc(hex.name)+'</div>'+lines.slice().reverse().map((l,i)=>{const moving=l.total===6||l.total===9;const yang=l.total===7||l.total===9;return '<div class="hex-line '+(moving?'moving':'')+'"><span class="text-xs ink-muted w-12">Hào '+(6-i)+'</span><div class="hex-stroke '+(yang?'yang':'yin')+'">'+(yang?'<span></span>':'<span></span><span></span>')+'</div><span class="text-xs '+(moving?'text-pink-600':'ink-muted')+'">'+(moving?esc(l.label):'')+'</span></div>'}).join('')+'</div>';
+          const tossHistory='<div class="glass-sub p-3 mb-2"><b class="text-xs ink-main">SÁU LƯỢT GIEO · MẶT XU VÀ KẾT QUẢ</b>'+item.lines.map((l,i)=>'<div class="flex items-center justify-between gap-2 py-1 border-b border-pink-100 last:border-0"><span class="text-xs ink-muted">Lượt '+(i+1)+'</span><div class="flex gap-1">'+l.tosses.map(v=>'<span class="coin '+(v===0?'tail':'')+'" style="width:28px;height:28px;font-size:12px;border-width:2px">'+(v===1?'☀':'☾')+'</span>').join('')+'</div><span class="text-xs ink-muted">'+l.total+' · '+esc(l.label)+'</span></div>').join('')+'</div>';
+          return tossHistory+'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'+draw(item.hexagram,item.lines,'QUẺ CHỦ')+draw(item.changedHexagram,item.lines.map(l=>({total:(l.total===6?7:l.total===9?8:l.total),label:l.label})),'QUẺ BIẾN')+'</div><p class="text-xs ink-muted">Hào được tô hồng là hào động. Sáu hào được xếp từ dưới lên khi gieo và hiển thị từ trên xuống.</p>';
+        }
+        if(item.method==='Lenormand')return '<div class="flex flex-wrap gap-2">'+(item.cards||[]).map(c=>'<div class="glass-sub p-3 text-center min-w-[90px]"><div class="text-2xl">✧</div><div class="text-xs ink-muted">#'+c.number+'</div><b class="text-sm">'+esc(c.name)+'</b><div class="text-xs ink-muted">'+esc(c.vi)+'</div></div>').join('')+'</div>';
+        return '<p class="text-sm whitespace-pre-wrap">'+esc(item.result||'')+'</p>';
+      }
+      function markdownHtml(source){
+        const raw=window.marked?window.marked.parse(String(source||''),{gfm:true,breaks:false}):'<p>'+esc(source||'').replace(/\n/g,'<br>')+'</p>';
+        return window.DOMPurify?window.DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}}):raw;
+      }
+      function markdownPlain(source){
+        return String(source||'').replace(/^\s{0,3}#{1,6}\s*/gm,'').replace(/\*\*(.*?)\*\*/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/\[(.*?)\]\([^)]*\)/g,'$1').replace(/^\s*[-*+]\s+/gm,'').replace(/^\s*\d+[.)]\s+/gm,'').replace(/\s+/g,' ').trim();
+      }
+      function quickVerdict(answer,question){
+        const lines=String(answer||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+        const first=lines.find(x=>!/^#{1,6}\s/.test(x)&&!/^[-*+]\s/.test(x))||lines[0]||'Chưa có phần kết luận ngắn.';
+        const summary=markdownPlain(first).replace(/^Kết luận(?: nhanh)?[:：]?\s*/i,'').slice(0,300);
+        const q=String(question||'');
+        const dateMatch=q.match(/\b(?:0?[1-9]|[12]\d|3[01])[\/-](?:0?[1-9]|1[0-2])(?:[\/-]20\d{2})?\b/);
+        const timeMatch=q.match(/\b(?:[01]?\d|2[0-3])(?:[:h][0-5]\d)?\s*(?:giờ)?\b/i);
+        const lower=summary.toLowerCase();
+        let status='CÂN NHẮC';
+        if(/\b(không nên|nên tránh|tránh|bất lợi|chưa phù hợp)\b/.test(lower))status='NÊN TRÁNH';
+        else if(/\b(nên|thuận lợi|phù hợp|có thể tiến hành)\b/.test(lower))status='CÓ THỂ CÂN NHẮC';
+        const timeLine=lines.map(markdownPlain).find(x=>/(khung giờ|giờ tốt|giờ nên chọn|giờ khuyên dùng)/i.test(x));
+        return {summary:summary||'Xem phần luận giải chi tiết bên dưới.',status,date:dateMatch?dateMatch[0]:'',time:timeLine?timeLine.slice(0,180):'',askedTime:timeMatch?timeMatch[0]:''};
+      }
+      function sectionIcon(title){
+        const t=String(title||'').toLowerCase();
+        if(/lưu ý|cẩn trọng|tránh|không nên/.test(t))return '💡';
+        if(/kết luận|tóm tắt|đề xuất|khuyến nghị/.test(t))return '📌';
+        if(/thời gian|ngày giờ|khung giờ/.test(t))return '🕰️';
+        return '🔮';
+      }
+      function renderItem(item){
+        latestEl.classList.remove('hidden');
+        const results=item.interactionResults||(item.interaction?[item.interaction]:[]);
+        const verdict=quickVerdict(item.answer,item.question);
+        const dateLabel=verdict.date?'Ngày được hỏi: '+verdict.date:(verdict.askedTime?'Giờ được hỏi: '+verdict.askedTime:'Thời điểm theo câu hỏi');
+        const methods=(item.methods||[]).map(m=>'<span class="analysis-pill">📌 '+esc(m)+'</span>').join('');
+        const stepTwo=results.length
+          ?'<span class="analysis-pill soft">⚡ Đã hoàn tất '+results.length+' tương tác</span>'
+          :'<span class="analysis-pill soft">⚡ Không cần tương tác trước</span>';
+        const interactionDetails=results.length?'<details class="analysis-interaction"><summary>🃏 Xem kết quả gieo quẻ / rút bài ('+results.length+')</summary><div class="space-y-3 mt-3">'+results.map(x=>'<div class="glass-sub p-3 space-y-2"><div class="font-bold text-xs ink-main">'+esc(x.method)+' · '+(x.mode==='manual'?'Bạn tự thao tác':'Hệ thống mô phỏng')+'</div>'+interactionVisual(x)+'<p class="text-xs whitespace-pre-wrap ink-muted">'+esc(x.result||'')+'</p></div>').join('')+'</div></details>':'';
+        const rendered=markdownHtml(item.answer);
+        const enhanced=rendered.replace(/<h([1-6])([^>]*)>([\s\S]*?)<\/h\1>/gi,(whole,level,attrs,title)=>{
+          const plain=markdownPlain(title);
+          return '<h'+level+attrs+'><span class="section-icon">'+sectionIcon(plain)+'</span> '+title+'</h'+level+'>';
+        });
+        latestEl.innerHTML='<div class="analysis-result">'+
+          '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold ink-main">✨ Kết quả phân tích</h3><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span></div>'+
+          '<div class="analysis-question">💬 '+esc(item.question)+'</div>'+
+          '<div class="analysis-meta">'+methods+stepTwo+'</div>'+
+          '<details class="analysis-details"><summary>ⓘ Vì sao hệ thống chọn các phương pháp này?</summary><p>'+esc(item.reason||'Hệ thống chọn phương pháp dựa trên nội dung câu hỏi.')+'</p></details>'+
+          interactionDetails+
+          '<section class="analysis-verdict"><div class="eyebrow">KẾT LUẬN NHANH</div><div class="verdict-status">'+esc(verdict.status)+'</div><p class="verdict-summary">'+esc(verdict.summary)+'</p><div class="verdict-meta"><span>📅 '+esc(dateLabel)+'</span>'+(verdict.time?'<span>⏰ '+esc(verdict.time)+'</span>':'')+'</div></section>'+
+          '<section class="analysis-section"><h4 class="analysis-section-title"><span class="section-icon">🔮</span> Luận giải kết hợp</h4><div class="analysis-markdown">'+enhanced+'</div><p class="analysis-disclaimer">Các hệ thống biểu tượng và phương pháp truyền thống chỉ mang tính tham khảo, không bảo đảm dự đoán tương lai. Hãy đối chiếu với thông tin thực tế và giữ quyền chủ động trong quyết định của mình.</p></section>'+
+          '</div>';
+      }
+      function renderHistory(){const a=read();if(!a.length){historyEl.innerHTML='<p class="text-xs ink-muted">Chưa có phân tích nào được lưu.</p>';return}historyEl.innerHTML=a.slice().reverse().map((item,i)=>{const n=a.length-1-i;return '<article class="glass-sub p-3 space-y-1"><div class="flex justify-between gap-2"><span class="text-xs ink-muted">'+new Date(item.createdAt).toLocaleString('vi-VN')+'</span><button data-del="'+n+'" class="text-xs underline ink-muted">Xóa</button></div><p class="font-semibold ink-main text-sm">'+esc(item.question)+'</p><p class="text-xs ink-muted">'+esc((item.methods||[]).join(' • '))+'</p><button data-view="'+n+'" class="text-xs font-semibold text-pink-700">Xem kết quả đã lưu</button></article>'}).join('')}
+      function setBusy(on,label){state.busy=on;const b=$('analysisSubmit');b.disabled=on;b.textContent=on?(label||'Đang xử lý…'):'Phân tích bằng Gemini'}
+      async function postJSON(payload){const r=await fetch('/api/interpret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Không thể hoàn tất yêu cầu.');return d}
+      function showChoice(){
+        flowEl.classList.remove('hidden');
+        flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><div class="flex items-center justify-between gap-2"><b class="ink-main">BƯỚC 1 · Đã chọn phương pháp</b><span class="text-xs ink-muted">'+state.methods.length+'/3 phương pháp</span></div><div class="flex flex-wrap gap-2">'+state.methods.map(m=>'<span class="rounded-full px-3 py-1 text-xs font-semibold border border-pink-200 bg-white/80">'+esc(m)+'</span>').join('')+'</div><p class="text-xs ink-muted">'+esc(state.reason)+'</p><div class="border-t border-pink-200/70 pt-3"><p class="font-semibold text-sm ink-main mb-1">BƯỚC 2 · Bạn muốn thao tác theo cách nào?</p><p class="text-xs ink-muted mb-3">Có '+state.pendingMethods.length+' phương pháp cần tương tác: '+esc(state.pendingMethods.join(' → '))+'.</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><button id="manualMode" class="analysis-action primary">🖐️ Tự tay gieo quẻ / rút bài</button><button id="autoMode" class="analysis-action">⚡ Để hệ thống tự mô phỏng</button></div></div></div>';
+        $('manualMode').onclick=()=>startManual();$('autoMode').onclick=()=>runAuto();
+      }
+      function drawCoinDraft(){return '<div class="coin-row">'+state.coinDraft.map((v,i)=>'<button type="button" class="coin '+(v===0?'tail':'')+'" data-coin="'+i+'" aria-label="Đồng xu '+(i+1)+'">'+(v===null?'?':v===1?'☀':'☾')+'</button>').join('')+'</div><p class="text-xs text-center ink-muted">Chạm từng đồng xu để ghi nhận mặt Ngửa (☀) hoặc Sấp (☾).</p>'}
+      function renderManual(){
+        const method=state.pendingMethods[state.currentIndex];flowEl.classList.remove('hidden');
+        if(method==='Kinh Dịch'){
+          const round=state.ichingLines.length+1;
+          flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><div class="flex justify-between gap-2"><b class="ink-main">🪙 Kinh Dịch · Lượt '+round+'/6</b><span class="text-xs ink-muted">Phương pháp '+(state.currentIndex+1)+'/'+state.pendingMethods.length+'</span></div><div class="flex gap-1">'+Array.from({length:6},(_,i)=>'<span class="h-1.5 flex-1 rounded-full '+(i<state.ichingLines.length?'bg-pink-500':'bg-pink-100')+'"></span>').join('')+'</div><p class="text-sm ink-main">Tự tung 3 đồng xu, sau đó chọn mặt xuất hiện của từng đồng.</p>'+drawCoinDraft()+'<div class="flex justify-between items-center gap-2"><span class="text-xs ink-muted">Đã ghi nhận '+state.ichingLines.length+'/6 lượt</span><button id="confirmToss" class="analysis-action primary" '+(state.coinDraft.some(x=>x===null)?'disabled style="opacity:.45;cursor:not-allowed"':'')+'>Ghi nhận lượt gieo</button></div></div>';
+          flowEl.querySelectorAll('[data-coin]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.coin);state.coinDraft[i]=state.coinDraft[i]===null?1:state.coinDraft[i]===1?0:1;renderManual()});
+          $('confirmToss').onclick=()=>{const tosses=state.coinDraft.slice(),total=tosses.reduce((s,v)=>s+(v?3:2),0);state.ichingLines.push({tosses,total,label:({6:'Lão âm · hào động',7:'Thiếu dương',8:'Thiếu âm',9:'Lão dương · hào động'})[total]});state.coinDraft=[null,null,null];if(state.ichingLines.length===6){state.interactionResults.push(makeIChing(state.ichingLines,'manual'));nextManual()}else renderManual()};
+        }else if(method==='Tarot'){
+          const count=state.tarotPicked.length;
+          flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><div class="flex justify-between gap-2"><b class="ink-main">🃏 Tarot · Chọn '+(count+1)+'/3 lá</b><span class="text-xs ink-muted">Phương pháp '+(state.currentIndex+1)+'/'+state.pendingMethods.length+'</span></div><p class="text-sm ink-main">Chạm vào một lá bài úp để rút. Chọn đủ 3 lá, hệ thống sẽ lật và hiển thị kết quả.</p><div class="grid grid-cols-3 gap-2">'+Array.from({length:9},(_,i)=>'<button class="tarot-back" data-pick="'+i+'" '+(count>=3?'disabled':'')+'><span class="relative z-10 text-2xl text-pink-400">✧</span></button>').join('')+'</div><p class="text-xs ink-muted">Đã rút '+count+'/3 lá.</p>'+(count?tarotVisual(state.tarotPicked):'')+'</div>';
+          flowEl.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{if(state.tarotPicked.length>=3)return;const used=state.tarotPicked.map(c=>c.name),available=tarotDeck.filter(c=>!used.includes(c.name)),card=shufflePick(available,1)[0];state.tarotPicked.push({...card,position:['Bối cảnh hiện tại','Điều cần chú ý','Gợi ý hướng đi'][state.tarotPicked.length],orientation:Math.random()<.25?'Reversed':'Upright'});if(state.tarotPicked.length===3){state.interactionResults.push({method:'Tarot',mode:'manual',cards:state.tarotPicked.slice(),result:state.tarotPicked.map((c,i)=>(i+1)+'. '+c.position+': '+c.name+' ('+c.vi+') · '+c.orientation).join('\n')});nextManual()}else renderManual()});
+        }else{
+          flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><b class="ink-main">🍀 Lenormand · Chọn 3 lá</b><p class="text-sm ink-main">Chạm lần lượt ba lá úp để rút bài.</p><div class="grid grid-cols-3 gap-2">'+Array.from({length:9},(_,i)=>'<button class="tarot-back" data-len="'+i+'"><span class="relative z-10 text-2xl text-pink-400">✧</span></button>').join('')+'</div><p class="text-xs ink-muted">Đã rút '+state.tarotPicked.length+'/3 lá.</p></div>';
+          flowEl.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{const idx=state.tarotPicked.length;const card=shufflePick(lenormand.map((name,i)=>({name,vi:lenormandVi[i],number:i+1})).filter(c=>!state.tarotPicked.some(x=>x.name===c.name)),1)[0];state.tarotPicked.push({...card,position:['Tình hình hiện tại','Diễn biến gần','Xu hướng'][idx]});if(state.tarotPicked.length===3){state.interactionResults.push({method:'Lenormand',mode:'manual',cards:state.tarotPicked.slice(),result:state.tarotPicked.map((c,i)=>(i+1)+'. '+c.position+': '+c.name+' ('+c.vi+')').join('\n')});nextManual()}else renderManual()});
+        }
+      }
+      function nextManual(){state.currentIndex++;state.ichingLines=[];state.coinDraft=[null,null,null];state.tarotPicked=[];if(state.currentIndex<state.pendingMethods.length)renderManual();else runGemini()}
+      async function startManual(){state.mode='manual';state.phase='interacting';state.currentIndex=0;state.interactionResults=[];state.ichingLines=[];state.tarotPicked=[];renderManual()}
+      async function runAuto(){state.mode='auto';state.phase='auto';flowEl.innerHTML='<div class="analysis-choice p-4 flex items-center gap-3"><div class="soft-spinner"></div><div><b class="text-sm ink-main">Đang mô phỏng các phương pháp…</b><p class="text-xs ink-muted">Hệ thống đang lần lượt hoàn tất toàn bộ kết quả tương tác.</p></div></div>';await new Promise(r=>setTimeout(r,1000));state.interactionResults=state.pendingMethods.map(m=>m==='Kinh Dịch'?randomIChing('auto'):m==='Tarot'?randomTarot('auto'):randomLenormand('auto'));flowEl.innerHTML='<div class="analysis-choice p-4 space-y-3"><b class="ink-main">BƯỚC 2 · Đã mô phỏng đủ '+state.interactionResults.length+' phương pháp</b>'+state.interactionResults.map(x=>'<div class="glass-sub p-3 space-y-2"><b class="text-xs ink-main">'+esc(x.method)+'</b>'+interactionVisual(x)+'</div>').join('')+'</div>';await runGemini()}
+      async function runGemini(){
+        state.phase='gemini';setBusy(true,'Đang luận giải…');statusEl.textContent='Đang gửi đầy đủ kết quả sang Gemini…';
+        try{
+          const data=await postJSON({phase:'analyze',question:state.question,context:state.context,interactionResults:state.interactionResults});
+          const item={createdAt:new Date().toISOString(),question:state.question,methods:state.methods,reason:state.reason,interactionResults:state.interactionResults,interaction:state.interactionResults[0]||null,subject:state.context.subject,answer:data.text||'',model:data.model||'',mode:state.mode};
+          const all=read();all.push(item);write(all);renderItem(item);renderHistory();statusEl.textContent='Đã hoàn tất 3 bước và lưu riêng vào lịch sử phân tích trên thiết bị này.';state.phase='done';
+          flowEl.innerHTML='<div class="analysis-choice p-3 text-sm ink-main">✓ Đã hoàn tất Bước 2 và Bước 3. Kết quả được lưu trong lịch sử phân tích.</div>';
+        }catch(err){statusEl.textContent=err.message||'Có lỗi xảy ra.';state.phase='error';}
+        finally{setBusy(false)}
+      }
+      function resetFlow(){state.phase='idle';state.methods=[];state.pendingMethods=[];state.interactionResults=[];state.currentIndex=0;state.mode=null;flowEl.classList.add('hidden');flowEl.innerHTML=''}
+      questionEl.addEventListener('input',()=>{suggestionEl.textContent=questionEl.value.trim()?'Hệ thống sẽ chọn 1–3 phương pháp; nếu có Kinh Dịch, Tarot hoặc Lenormand, bạn sẽ được chọn tự thao tác hay mô phỏng.':'Hệ thống sẽ tự điều phối phương pháp sau khi bạn nhập câu hỏi.'});
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();const question=questionEl.value.trim();if(!question||state.busy)return;resetFlow();state.question=question;
+        const subject=document.querySelector('input[name="analysisSubject"]:checked').value;
+        const profile=subject==='self'?readProfile():{name:$('otherName').value.trim(),birthDate:$('otherBirthDate').value,birthTime:$('otherBirthTime').value,birthPlace:$('otherBirthPlace').value.trim()};
+        state.context={subject,profile,calendarProfile:subject==='self'?CALENDAR_PROFILE:null,calendar_days:subject==='self'?calendarDaysForQuestion(question):[]};
+        setBusy(true,'Đang chọn phương pháp…');statusEl.textContent='BƯỚC 1 · Đang phân tích câu hỏi và chọn phương pháp…';
+        try{const route=await postJSON({phase:'route',question,context:state.context});state.methods=route.methods||[];state.reason=route.reason||'';state.pendingMethods=route.interactiveMethods||[];
+          setBusy(false);
+          if(route.missing_data_warning){state.phase='error';statusEl.textContent=route.missing_data_warning;flowEl.classList.remove('hidden');flowEl.innerHTML='<div class="analysis-choice p-3 text-sm ink-main">⚠ '+esc(route.missing_data_warning)+'</div>';return;}
+          if(state.pendingMethods.length){state.phase='choice';showChoice();statusEl.textContent='Đã chọn phương pháp. Hãy chọn cách thực hiện Bước 2.'}
+          else{state.interactionResults=[];flowEl.classList.remove('hidden');flowEl.innerHTML='<div class="analysis-choice p-3 text-sm ink-main">Không có phương pháp cần tương tác. Chuyển thẳng sang Bước 3.</div>';await runGemini()}
+        }catch(err){statusEl.textContent=err.message||'Không thể chọn phương pháp.';setBusy(false)}
+      });
+      historyEl.addEventListener('click',e=>{const del=e.target.closest('[data-del]'),view=e.target.closest('[data-view]');if(del){const a=read();a.splice(Number(del.dataset.del),1);write(a);renderHistory()}else if(view){const item=read()[Number(view.dataset.view)];if(item)renderItem(item)}});
+      $('clearAnalysisHistory').addEventListener('click',()=>{if(!confirm('Xóa toàn bộ lịch sử phân tích trên thiết bị này?'))return;localStorage.removeItem(KEY);latestEl.classList.add('hidden');renderHistory()});
+      renderHistory();
+    })();
+  </script>
+  <script>
+    (function initGuideQuestionCopy() {
+      const prompts = {
+        trachnhat: "Trong tháng 1/2027, hãy tìm 3–5 ngày phù hợp để tôi thi học kỳ và 2–3 ngày nên cân nhắc tránh. Nêu ngày dương, thứ, ngày âm, Can Chi, điểm và lý do theo đúng dữ liệu lịch có sẵn. Nếu thiếu dữ liệu, hãy báo rõ, không tự tạo thông tin.",
+        battu: "Hãy phân tích Bát Tự của tôi, giải thích cách lập tứ trụ và căn cứ xác định các yếu tố chính. Tập trung vào đặc điểm bản mệnh, điểm mạnh, điều cần rèn luyện và định hướng học tập trong năm 2027. Không tự suy đoán Dụng thần nếu chưa đủ căn cứ.",
+        "tửvi": "Hãy luận giải lá số Tử Vi của tôi trong năm 2027, tập trung vào học tập, phát triển bản thân và định hướng nghề nghiệp. Chia theo từng quý, chỉ rõ cung, sao hoặc yếu tố làm căn cứ; phân biệt dữ liệu lá số với phần diễn giải.",
+        astrology: "Hãy phân tích bản đồ sao cá nhân của tôi, tập trung vào phong cách học tập, điểm mạnh, cách giao tiếp và định hướng nghề nghiệp. Sau đó xem các dịch chuyển chiêm tinh trong năm 2027, nêu rõ mốc thời gian và góc chiếu được sử dụng.",
+        numerology: "Hãy phân tích Thần số học của tôi trong năm 2027. Trình bày công thức và cách tính từng chỉ số, giải thích chủ đề năm, rồi gợi ý mục tiêu học tập, kỹ năng và thói quen nên ưu tiên. Không khẳng định chỉ số quyết định tương lai.",
+        fengshui: "Hãy đánh giá bố trí góc học tập hiện tại của tôi theo nguyên tắc phong thủy mà bạn sử dụng. Tôi sẽ cung cấp hướng bàn, cửa và sơ đồ phòng. Hãy nêu điểm hợp lý, điểm có thể điều chỉnh và ưu tiên sự tiện dụng, ánh sáng, thông thoáng.",
+        tarot: "Tôi muốn xem Tarot về việc học tập trong 3 tháng tới. Dùng trải bài 5 lá để xem tình hình hiện tại, điểm mạnh, trở ngại, điều cần cải thiện và lời khuyên. Hãy để tôi tự chọn và lật từng lá bài.",
+        lenormand: "Tôi muốn xem Lenormand về kế hoạch tìm cơ hội thực tập trong 2 tháng tới. Dùng trải bài 5 lá để phân tích tình huống, yếu tố hỗ trợ, trở ngại và điều cần chủ động. Hãy để tôi tự chọn và lật bài.",
+        iching: "Tôi muốn dùng Kinh Dịch để xem xét kế hoạch học tập và ôn thi trong tháng 1/2027. Tôi nên chú ý điều gì và cần điều chỉnh cách chuẩn bị ra sao? Hãy hướng dẫn tôi tự gieo 6 lượt, sau đó trình bày cách lập quẻ và luận giải."
+      };
+      document.getElementById('tab-handbook')?.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-copy-guide]');
+        if (!button) return;
+        const prompt = prompts[button.dataset.copyGuide];
+        if (!prompt) return;
+        const label = button.textContent;
+        try {
+          if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(prompt);
+          else {
+            const field = document.createElement('textarea'); field.value = prompt;
+            field.style.position = 'fixed'; field.style.opacity = '0';
+            document.body.appendChild(field); field.select(); document.execCommand('copy'); field.remove();
+          }
+          button.textContent = '✓ Đã sao chép';
+        } catch (_) { button.textContent = 'Không sao chép được'; }
+        window.setTimeout(() => { button.textContent = label; }, 1800);
+      });
+    })();
+  </script>
+
 </body>
 </html>
