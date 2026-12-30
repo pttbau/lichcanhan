@@ -15,6 +15,49 @@ function normalize(value) {
     .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
     .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
+
+function requestedMonth(question) {
+  const q = normalize(question);
+  const names = {mot:1,hai:2,ba:3,bon:4,tu:4,nam:5,sau:6,bay:7,bon:4,tam:8,chin:9,muoi:10,muoimot:11,muoihai:12};
+  let m = q.match(/thang\\s+(\\d{1,2})\\s*(?:\\/|nam\\s+)?\\s*(20\\d{2})?/);
+  if (!m) m = q.match(/thang\\s+(mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi|muoi mot|muoi hai)\\s*(?:nam\\s+(20\\d{2}))?/);
+  if (!m) return null;
+  const month = /^\\d+$/.test(m[1]) ? Number(m[1]) : names[m[1].replace(/\\s/g,'')];
+  const year = Number(m[2] || m[2] || 2027);
+  return month >= 1 && month <= 12 ? {month, year} : null;
+}
+function formatCalendarDate(day) {
+  const date = String(day.d).padStart(2,'0') + '/' + String(day.m).padStart(2,'0') + '/' + day.y;
+  const lunar = String(day.ld).padStart(2,'0') + '/' + String(day.lm).padStart(2,'0');
+  return {date, weekday:day.wd, lunar, canchi:day.canchiD, element:day.elemD, score:day.score, tier:day.tierLbl, good:Array.isArray(day.good)?day.good:[], avoid:Array.isArray(day.avoid)?day.avoid:[], tags:Array.isArray(day.tags)?day.tags:[], hours:day.hours || ''};
+}
+function buildTracNhatDates(days) {
+  const eligible = days.filter(d => Array.isArray(d.tags) && d.tags.includes('hoc_tap') && Number.isFinite(d.score))
+    .sort((x,y)=>y.score-x.score || x.key.localeCompare(y.key));
+  const recommended = eligible.slice(0,5).map(formatCalendarDate);
+  const avoid = days.filter(d=>Number.isFinite(d.score)).sort((x,y)=>x.score-y.score || x.key.localeCompare(y.key)).slice(0,3).map(formatCalendarDate);
+  return {recommended_dates:recommended,avoid_dates:avoid};
+}
+function validateCalendarDays(question, context) {
+  const target = requestedMonth(question);
+  if (!target) return {ok:false, warning:'Không xác định được tháng/năm cần xem từ câu hỏi. Hãy ghi rõ, ví dụ: tháng 01/2027.'};
+  const days = Array.isArray(context.calendar_days) ? context.calendar_days : [];
+  const matching = days.filter(d => d && Number(d.m)===target.month && Number(d.y)===target.year);
+  const expected = new Date(Date.UTC(target.year,target.month,0)).getUTCDate();
+  if (matching.length !== expected) return {ok:false, warning:`Dữ liệu calendar_days cho tháng ${String(target.month).padStart(2,'0')}/${target.year} chưa đầy đủ (có ${matching.length}/${expected} ngày). Không thể kết luận Trạch Nhật.`};
+  const required = ['d','m','y','wd','ld','lm','canchiD','elemD','score','tierLbl','tags'];
+  if (matching.some(d=>required.some(k=>d[k]===undefined || d[k]===null))) return {ok:false, warning:'Dữ liệu calendar_days còn thiếu trường ngày, âm lịch, Can Chi, ngũ hành hoặc điểm/nhãn. Không thể kết luận Trạch Nhật.'};
+  return {ok:true,target,days:matching.sort((x,y)=>x.d-y.d)};
+}
+function renderTracNhatEvidence(result) {
+  const line = d => `- ${d.date} (${d.weekday}) · Âm lịch ${d.lunar} · ${d.canchi} · Ngũ hành ${d.element} · ${d.score}/100 — ${d.tier}. Lý do: ${(d.good[0] || 'Điểm và nhãn theo dữ liệu lịch').replace(/[. ]+$/,'')}. Khung giờ dữ liệu: ${d.hours || 'không có dữ liệu'}.`;
+  return '\\n\\n## Trạch Nhật — các ngày đối chiếu trực tiếp từ calendar_days\\n### 5 ngày có điểm phù hợp học tập/thi cử cao nhất\\n' +
+    result.recommended_dates.map(line).join('\\n') +
+    '\\n\\n### 3 ngày có điểm thấp nhất nên cân nhắc tránh\\n' +
+    result.avoid_dates.map(d=>`- ${d.date} (${d.weekday}) · Âm lịch ${d.lunar} · ${d.canchi} · Ngũ hành ${d.element} · ${d.score}/100 — ${d.tier}. Lưu ý: ${(d.avoid[0] || 'Điểm ngày thấp theo dữ liệu lịch').replace(/[. ]+$/,'')}.`).join('\\n') +
+    '\\n\\n*Lưu ý bản mệnh: dữ liệu lịch hiện không có lá số Bát Tự đã kiểm chứng; vì vậy không khẳng định ngày nào hợp/xung với Nhật chủ hoặc Dụng thần cá nhân.*';
+}
+
 function sample(deck, count) {
   const copy = deck.slice();
   for (let i = copy.length - 1; i > 0; i--) {
@@ -155,6 +198,10 @@ module.exports = async function handler(req, res) {
   if (!question || question.length > 2000) return res.status(400).json({error:'Câu hỏi cần có nội dung và không vượt quá 2.000 ký tự.'});
 
   const route = routeQuestion(question);
+  const calendarCheck = route.methods.includes('Trạch Nhật') ? validateCalendarDays(question, rawContext) : null;
+  if (body.phase === 'route' && calendarCheck && !calendarCheck.ok) {
+    return res.status(200).json({phase:'choice',methods:route.methods,reason:route.reason,interactiveMethods:[],needsInteraction:false,missing_data_warning:calendarCheck.warning});
+  }
   const interactiveMethods = route.methods.filter(method => ['Kinh Dịch','Tarot','Lenormand'].includes(method));
   if (body.phase === 'route') {
     return res.status(200).json({
@@ -163,6 +210,12 @@ module.exports = async function handler(req, res) {
     });
   }
 
+  if (calendarCheck && !calendarCheck.ok) return res.status(422).json({error:calendarCheck.warning,missing_data_warning:calendarCheck.warning});
+  const tracNhatEvidence = calendarCheck && calendarCheck.ok ? buildTracNhatDates(calendarCheck.days) : null;
+  if (tracNhatEvidence && (tracNhatEvidence.recommended_dates.length < 3 || tracNhatEvidence.avoid_dates.length < 2)) {
+    const warning = 'Dữ liệu lịch không đủ ít nhất 3 ngày phù hợp học tập và 2 ngày cần tránh. Hệ thống không tự bổ sung ngày.';
+    return res.status(422).json({error:warning,missing_data_warning:warning});
+  }
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'Gemini chưa được cấu hình. Hãy kiểm tra GEMINI_API_KEY trong Vercel Preview.' });
   const submittedResults = Array.isArray(body.interactionResults) ? body.interactionResults : [];
@@ -191,6 +244,8 @@ module.exports = async function handler(req, res) {
     'KẾT QUẢ TƯƠNG TÁC ĐẦY ĐỦ: ' + (interactionResults.length ? JSON.stringify(interactionResults) : 'Không cần tương tác trước.'),
     'HỒ SƠ NGƯỜI HỎI: ' + JSON.stringify(profile),
     'DỮ LIỆU HỒ SƠ LỊCH CÁ NHÂN (chỉ khi subject=self): ' + (subject === 'self' ? JSON.stringify(calendarProfile) : 'Không áp dụng.'),
+    'DỮ LIỆU TRẠCH NHẬT: ' + (tracNhatEvidence ? JSON.stringify(tracNhatEvidence) : 'Không áp dụng.'),
+    'QUY TẮC TRẠCH NHẬT BẮT BUỘC: Chỉ dùng calendar_days do máy chủ kiểm tra. Không tự tạo Can Chi, âm lịch, ngũ hành, điểm, nhãn hoặc ngày. Danh sách ngày đã được máy chủ chọn từ dữ liệu, phải giữ nguyên chính xác. Không tuyên bố hợp/xung Nhật chủ hoặc Dụng thần nếu không có lá số Bát Tự đã kiểm chứng.'
     'CÂU HỎI: ' + question
   ].join('\n\n');
 
