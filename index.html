@@ -258,6 +258,7 @@
         <button data-tab="overview" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">🌈 Tổng Quan 12 Tháng</button>
         <button data-tab="top" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">🌟 Top Ngày Vàng & Ngày Kỵ</button>
         <button data-tab="guide" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">💎 Quy Tắc & Hợp Mệnh</button>
+        <button data-tab="analysis" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border">🔮 Phân Tích & Hỏi Đáp</button>
         <span id="autoSaveBadge" class="ml-auto whitespace-nowrap text-xs px-2.5 py-1 rounded-full badge-great font-medium flex items-center gap-1 shrink-0" title="Mọi ghi chú, bộ lọc, ngày đang xem và câu hỏi đều được tự động lưu">✓ Tự động lưu</span>
       </nav>
     </header>
@@ -449,6 +450,28 @@
           </label>
           <span id="backupFeedback" class="text-xs ink-muted font-medium"></span>
         </div>
+      </div>
+    </section>
+
+    <section id="tab-analysis" class="hidden space-y-4">
+      <div class="glass-card p-4 sm:p-5 space-y-3">
+        <div><h2 class="text-lg font-bold ink-main">🔮 Không gian phân tích riêng</h2>
+          <p class="text-xs ink-muted mt-1">Đặt câu hỏi, để hệ thống gợi ý phương pháp phù hợp hoặc tự chọn thêm phương pháp. Kết quả được lưu riêng, không thay đổi dữ liệu Lịch Tháng.</p></div>
+        <div class="glass-sub p-3 text-xs ink-muted"><strong class="ink-main">Lưu ý:</strong> Bản Preview này dùng Gemini để diễn giải và tổng hợp. Nó chưa tự lập lá số, tính quẻ, tính vị trí hành tinh hoặc rút bài. Các hệ thống này mang tính tham khảo, không phải dự đoán chắc chắn.</div>
+        <form id="analysisForm" class="space-y-3">
+          <div><label for="analysisQuestion" class="block text-sm font-semibold ink-main mb-1">Câu hỏi cần phân tích</label>
+            <textarea id="analysisQuestion" rows="3" maxlength="2000" required class="w-full rounded-xl border border-pink-200 bg-white/90 p-3 text-sm ink-main focus:outline-none focus:ring-2 focus:ring-pink-300" placeholder="Ví dụ: Mình muốn cân nhắc thời điểm phù hợp để bắt đầu một dự án học tập..."></textarea>
+            <p id="analysisSuggestion" class="text-xs ink-muted mt-1">Gợi ý phương pháp sẽ xuất hiện khi bạn nhập câu hỏi.</p></div>
+          <div><div class="text-sm font-semibold ink-main mb-2">Chọn thêm phương pháp (không bắt buộc)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs" id="analysisMethodChoices"><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Kinh Dịch" class="analysis-method accent-pink-500"><span>Kinh Dịch</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Trạch Nhật" class="analysis-method accent-pink-500"><span>Trạch Nhật</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Bát Tự" class="analysis-method accent-pink-500"><span>Bát Tự</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Tử Vi" class="analysis-method accent-pink-500"><span>Tử Vi</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Chiêm tinh phương Tây" class="analysis-method accent-pink-500"><span>Chiêm tinh phương Tây</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Tarot" class="analysis-method accent-pink-500"><span>Tarot</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Thần số học" class="analysis-method accent-pink-500"><span>Thần số học</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Phong thủy" class="analysis-method accent-pink-500"><span>Phong thủy</span></label><label class="flex items-center gap-2 rounded-xl border border-pink-200 bg-white/75 p-2"><input type="checkbox" value="Lenormand" class="analysis-method accent-pink-500"><span>Lenormand</span></label></div>
+            <p class="text-xs ink-muted mt-1">Nếu không chọn, hệ thống sẽ tự gợi ý tối đa 3 phương pháp theo câu hỏi.</p></div>
+          <div class="flex flex-wrap items-center gap-2"><button id="analysisSubmit" type="submit" class="qa-btn-primary rounded-xl px-4 py-2 text-sm font-bold">Phân tích bằng Gemini</button><span id="analysisStatus" class="text-xs ink-muted" role="status"></span></div>
+        </form>
+      </div>
+      <div id="analysisLatest" class="glass-card p-4 sm:p-5 hidden space-y-2"></div>
+      <div class="glass-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><h3 class="font-bold ink-main">📚 Lịch sử phân tích</h3><p class="text-xs ink-muted">Lưu riêng trên trình duyệt này, độc lập với lịch sử Hỏi Nhanh.</p></div><button id="clearAnalysisHistory" type="button" class="text-xs rounded-lg border pill-idle px-2.5 py-1.5">Xóa lịch sử</button></div>
+        <div id="analysisHistory" class="space-y-2 text-sm"></div>
       </div>
     </section>
 
@@ -803,7 +826,7 @@
       qaQuery: ''
     };
 
-    const VALID_TABS = new Set(['calendar', 'overview', 'top', 'guide']);
+    const VALID_TABS = new Set(['calendar', 'overview', 'top', 'guide', 'analysis']);
     const VALID_TIERS = new Set(['all', 'great', 'good', 'neutral', 'caution']);
     const VALID_ACTS = new Set(['all', ...Object.keys(ACT_LABELS)]);
 
@@ -1322,7 +1345,7 @@
         const active = btn.dataset.tab === state.tab;
         btn.className = `tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-xl font-semibold transition border ${active ? 'pill-active' : 'pill-idle'}`;
       });
-      ['calendar','overview','top','guide'].forEach(id => {
+      ['calendar','overview','top','guide','analysis'].forEach(id => {
         document.getElementById(`tab-${id}`).classList.toggle('hidden', state.tab !== id);
       });
       if (state.tab === 'overview') renderOverview();
@@ -1775,5 +1798,72 @@
     renderCalendar();
     updateAutoSaveUI(storageOk ? 'saved' : 'error');
   </script>
+
+  <script>
+    (function initAnalysisModule() {
+      const KEY = 'ptt_2027_analysis_history_v1';
+      const questionEl = document.getElementById('analysisQuestion');
+      const suggestionEl = document.getElementById('analysisSuggestion');
+      const form = document.getElementById('analysisForm');
+      const statusEl = document.getElementById('analysisStatus');
+      const historyEl = document.getElementById('analysisHistory');
+      const latestEl = document.getElementById('analysisLatest');
+      if (!form) return;
+      function suggest(q) {
+        q = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+        if (/ngay nao|chon ngay|thoi diem|khai truong|ky ket|bat dau|xuat hanh/.test(q)) return ['Trạch Nhật','Kinh Dịch','Chiêm tinh phương Tây'];
+        if (/nen khong|co nen|quyet dinh|lua chon|nen chon/.test(q)) return ['Kinh Dịch','Tarot','Bát Tự'];
+        if (/ban than|tinh cach|ban menh|la so|van trinh|tong quan/.test(q)) return ['Bát Tự','Tử Vi','Chiêm tinh phương Tây'];
+        if (/hop tuoi|tuong hop|hop nhau|moi quan he|doi tac/.test(q)) return ['Bát Tự','Tử Vi','Thần số học'];
+        if (/nha|phong|huong|khong gian|bo tri/.test(q)) return ['Phong thủy','Bát Tự'];
+        if (/con so|ngay sinh|ten goi|than so/.test(q)) return ['Thần số học','Bát Tự'];
+        return ['Kinh Dịch','Tarot','Chiêm tinh phương Tây'];
+      }
+      function read() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
+      function write(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { statusEl.textContent = 'Không đủ bộ nhớ để lưu lịch sử.'; } }
+      function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+      function show(item) {
+        latestEl.classList.remove('hidden');
+        latestEl.innerHTML = '<div class="flex justify-between gap-2"><h3 class="font-bold ink-main">✨ Kết quả phân tích</h3><span class="text-xs ink-muted">' + new Date(item.createdAt).toLocaleString('vi-VN') + '</span></div><p class="text-sm font-semibold ink-main">' + esc(item.question) + '</p><p class="text-xs ink-muted">' + esc(item.methods.join(' • ')) + '</p><div class="text-sm leading-relaxed whitespace-pre-wrap ink-main">' + esc(item.answer) + '</div>';
+      }
+      function render() {
+        const a = read();
+        if (!a.length) { historyEl.innerHTML = '<p class="text-xs ink-muted">Chưa có phân tích nào được lưu.</p>'; return; }
+        historyEl.innerHTML = a.slice().reverse().map((item, i) => {
+          const n = a.length - 1 - i;
+          return '<article class="glass-sub p-3 space-y-1"><div class="flex justify-between gap-2"><span class="text-xs ink-muted">' + new Date(item.createdAt).toLocaleString('vi-VN') + '</span><button data-del="' + n + '" class="text-xs underline ink-muted">Xóa</button></div><p class="font-semibold ink-main text-sm">' + esc(item.question) + '</p><p class="text-xs ink-muted">' + esc(item.methods.join(' • ')) + '</p><button data-view="' + n + '" class="text-xs font-semibold text-pink-700">Xem kết quả đã lưu</button></article>';
+        }).join('');
+      }
+      questionEl.addEventListener('input', () => { const m = suggest(questionEl.value); suggestionEl.textContent = questionEl.value.trim() ? 'Gợi ý tự động: ' + m.join(' • ') : 'Gợi ý phương pháp sẽ xuất hiện khi bạn nhập câu hỏi.'; });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const question = questionEl.value.trim();
+        if (!question) return;
+        const manual = Array.from(document.querySelectorAll('.analysis-method:checked')).map(x => x.value);
+        const methods = manual.length ? manual : suggest(question);
+        const button = document.getElementById('analysisSubmit');
+        button.disabled = true; button.textContent = 'Đang phân tích...'; statusEl.textContent = 'Đang gửi yêu cầu đến Gemini...';
+        try {
+          const response = await fetch('/api/interpret', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question,methods}) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'Không thể hoàn tất yêu cầu.');
+          const item = {createdAt:new Date().toISOString(),question,methods,answer:data.text,model:data.model || ''};
+          const a = read(); a.push(item); write(a); show(item); render(); statusEl.textContent = 'Đã lưu kết quả trên thiết bị này.';
+        } catch (err) { statusEl.textContent = err.message || 'Có lỗi xảy ra. Vui lòng thử lại.'; }
+        finally { button.disabled = false; button.textContent = 'Phân tích bằng Gemini'; }
+      });
+      historyEl.addEventListener('click', (e) => {
+        const del = e.target.closest('[data-del]'), view = e.target.closest('[data-view]');
+        if (del) { const a = read(); a.splice(Number(del.dataset.del),1); write(a); render(); }
+        else if (view) { const item = read()[Number(view.dataset.view)]; if (item) show(item); }
+      });
+      document.getElementById('clearAnalysisHistory').addEventListener('click', () => {
+        if (!confirm('Xóa toàn bộ lịch sử phân tích trên thiết bị này?')) return;
+        localStorage.removeItem(KEY); latestEl.classList.add('hidden'); render();
+      });
+      render();
+    })();
+  </script>
+
 </body>
 </html>
